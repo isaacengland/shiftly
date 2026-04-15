@@ -1,24 +1,28 @@
-export interface Session {
-  id?: number;
-  Date: string;
-  'Start Time': string;
-  'End Time': string;
-  'Miles Driven': number;
-  'Base Pay': number;
-  Tips: number;
-  'Extra Delivery Pay': number;
-  Offers: number;
-  Deliveries: number;
-  'Gas Price': number;
-  MPG: number;
+export interface Vehicle {
+  id: string;
+  name: string;
+  mpg: number;
 }
 
-export interface SessionFormData {
-  basePay: string;
-  tips: string;
-  extraPay: string;
-  offers: string;
-  deliveries: string;
-  gasPrice: string;
-  mpg: string;
+export interface SessionLog {
+  id: string;
+  date: string;
+  startTime: number;
+  endTime: number;
+  miles: number;
+  basePay: number;
+  tips: number;
+  extraPay: number;
+  offers: number;
+  deliveries: number;
+  gasPrice: number;
+  vehicleId: string;
+}
+
+export interface PendingSession {
+  date: string;
+  startTime: number;
+  endTime: number;
+  miles: number;
+  gasPrice: number;
 }

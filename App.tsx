@@ -1,23 +1,44 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Text } from 'react-native';
 import DashScreen from './src/screens/DashScreen';
-import LogScreen from './src/screens/LogScreen';
+import SessionHistoryScreen from './src/screens/SessionHistoryScreen';
+import LogFormScreen from './src/screens/LogFormScreen';
+import SessionDetailScreen from './src/screens/SessionDetailScreen';
 import StatsScreen from './src/screens/StatsScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import VehiclesScreen from './src/screens/VehiclesScreen';
+import { colors, typography } from './src/theme';
 
 const Tab = createBottomTabNavigator();
+const LogStack = createNativeStackNavigator();
+const ProfileStack = createNativeStackNavigator();
 
-function TabIcon({ label, focused }: { label: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    Dash: '🚗',
-    Log: '📋',
-    Stats: '📊',
-  };
+const stackOptions = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerTintColor: colors.foreground,
+  headerTitleStyle: { fontWeight: '600' as const },
+  contentStyle: { backgroundColor: colors.background },
+};
+
+function LogNavigator() {
   return (
-    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
-      {icons[label]}
-    </Text>
+    <LogStack.Navigator screenOptions={stackOptions}>
+      <LogStack.Screen name="SessionHistory" component={SessionHistoryScreen} options={{ title: 'Log' }} />
+      <LogStack.Screen name="LogForm" component={LogFormScreen} options={{ title: 'Log Session' }} />
+      <LogStack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: 'Session Details' }} />
+    </LogStack.Navigator>
+  );
+}
+
+function ProfileNavigator() {
+  return (
+    <ProfileStack.Navigator screenOptions={stackOptions}>
+      <ProfileStack.Screen name="ProfileHome" component={ProfileScreen} options={{ title: 'Profile' }} />
+      <ProfileStack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Vehicles' }} />
+    </ProfileStack.Navigator>
   );
 }
 
@@ -26,20 +47,28 @@ export default function App() {
     <NavigationContainer>
       <Tab.Navigator
         screenOptions={({ route }) => ({
-          tabBarIcon: ({ focused }) => (
-            <TabIcon label={route.name} focused={focused} />
-          ),
-          tabBarStyle: { backgroundColor: '#1a1a1a', borderTopColor: '#333' },
-          tabBarActiveTintColor: '#639922',
-          tabBarInactiveTintColor: '#9fa7b3',
-          headerStyle: { backgroundColor: '#1a1a1a' },
-          headerTintColor: '#fff',
-          headerTitleStyle: { fontWeight: '600' },
+          tabBarIcon: ({ focused }) => {
+            const icons: Record<string, string> = {
+              Dash: '🚗', Log: '📋', Stats: '📊', Profile: '👤',
+            };
+            return (
+              <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
+                {icons[route.name]}
+              </Text>
+            );
+          },
+          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.mutedForeground,
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.foreground,
+          headerTitleStyle: { fontWeight: '600' as const },
         })}
       >
         <Tab.Screen name="Dash" component={DashScreen} />
-        <Tab.Screen name="Log" component={LogScreen} />
+        <Tab.Screen name="Log" component={LogNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Stats" component={StatsScreen} />
+        <Tab.Screen name="Profile" component={ProfileNavigator} options={{ headerShown: false }} />
       </Tab.Navigator>
     </NavigationContainer>
   );

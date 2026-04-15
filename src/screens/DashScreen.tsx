@@ -1,38 +1,155 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet, SafeAreaView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { Pencil } from 'lucide-react-native';
 import { useDashStore } from '../store/dashStore';
+import { colors, typography, spacing, radius } from '../theme';
+import type { RootTabParamList } from '../types/navigation';
+
+type NavProp = BottomTabNavigationProp<RootTabParamList>;
 
 export default function DashScreen() {
-  const { isActive, startTime, startDash, endDash } = useDashStore();
+  const navigation = useNavigation<NavProp>();
+  const { isActive, startTime, miles, gasPrice, startDash, endDash, setMiles, setGasPrice } =
+    useDashStore();
+  const [elapsed, setElapsed] = useState(0);
+  const [editingGasPrice, setEditingGasPrice] = useState(false);
+  const [tempGasPrice, setTempGasPrice] = useState(gasPrice);
+
+  // Live elapsed timer
+  useEffect(() => {
+    if (!isActive || !startTime) return;
+    const interval = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startTime.getTime()) / 1000));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isActive, startTime]);
+
+  // Simulated mileage — GPS tracking is a separate backlog item
+  useEffect(() => {
+    if (!isActive) return;
+    const interval = setInterval(() => {
+      setMiles(useDashStore.getState().miles + Math.random() * 0.1);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isActive]);
+
+  const handleEnd = () => {
+    endDash();
+    (navigation as any).navigate('Log', { screen: 'LogForm', params: { pending: true } });
+  };
+
+  const formatTime = (s: number) => {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.status}>
-        {isActive ? 'Dashing...' : 'Ready to Dash'}
-      </Text>
-      {isActive && startTime && (
-        <Text style={styles.startTime}>
-          Started at {startTime.toLocaleTimeString()}
-        </Text>
+    <SafeAreaView style={s.root}>
+      {/* Gas price chip — only visible when idle */}
+      {!isActive && (
+        <View style={s.gasPriceRow}>
+          {editingGasPrice ? (
+            <View style={s.gasPriceEditCard}>
+              <Text style={s.gasPriceLabel}>Gas Price</Text>
+              <TextInput
+                style={s.gasPriceInput}
+                value={tempGasPrice}
+                onChangeText={setTempGasPrice}
+                keyboardType="decimal-pad"
+                autoFocus
+              />
+              <View style={s.gasPriceBtnRow}>
+                <TouchableOpacity
+                  style={[s.gasPriceBtn, { backgroundColor: colors.primary }]}
+                  onPress={() => { setGasPrice(tempGasPrice); setEditingGasPrice(false); }}
+                >
+                  <Text style={s.gasPriceBtnText}>Save</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[s.gasPriceBtn, { backgroundColor: colors.muted }]}
+                  onPress={() => { setTempGasPrice(gasPrice); setEditingGasPrice(false); }}
+                >
+                  <Text style={[s.gasPriceBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <TouchableOpacity style={s.gasPriceChip} onPress={() => setEditingGasPrice(true)}>
+              <View>
+                <Text style={s.gasPriceLabel}>Gas Price</Text>
+                <Text style={s.gasPriceValue}>${gasPrice}</Text>
+              </View>
+              <Pencil size={14} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
-      <TouchableOpacity
-        style={[styles.button, isActive ? styles.endButton : styles.startButton]}
-        onPress={isActive ? endDash : startDash}
-      >
-        <Text style={styles.buttonText}>
-          {isActive ? 'End Dash' : 'Start Dash'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+
+      {/* Centered content */}
+      <View style={s.center}>
+        <Text style={s.statusText}>{isActive ? 'Dashing...' : 'Ready to Dash'}</Text>
+
+        {isActive && (
+          <View style={s.liveStats}>
+            <Text style={s.timer}>{formatTime(elapsed)}</Text>
+            <Text style={s.mileageText}>{miles.toFixed(1)} mi</Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={[s.bigButton, { backgroundColor: isActive ? colors.destructive : colors.primary }]}
+          onPress={isActive ? handleEnd : startDash}
+          activeOpacity={0.85}
+        >
+          <Text style={s.bigButtonText}>{isActive ? 'End Dash' : 'Start Dash'}</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111' },
-  status: { fontSize: 28, fontWeight: '600', color: '#fff', marginBottom: 12 },
-  startTime: { fontSize: 14, color: '#9fa7b3', marginBottom: 40 },
-  button: { width: 180, height: 180, borderRadius: 90, alignItems: 'center', justifyContent: 'center' },
-  startButton: { backgroundColor: '#639922' },
-  endButton: { backgroundColor: '#a32d2d' },
-  buttonText: { fontSize: 22, fontWeight: '600', color: '#fff' },
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  gasPriceRow: { alignItems: 'flex-end', paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  gasPriceChip: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm,
+  },
+  gasPriceEditCard: {
+    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm, gap: spacing.xs,
+  },
+  gasPriceLabel: { fontSize: typography.size.xs, color: colors.mutedForeground },
+  gasPriceValue: { fontSize: typography.size.sm, color: colors.foreground, marginTop: 2 },
+  gasPriceInput: {
+    backgroundColor: colors.background, color: colors.foreground,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
+    paddingHorizontal: spacing.sm, paddingVertical: 4,
+    fontSize: typography.size.sm, width: 96,
+  },
+  gasPriceBtnRow: { flexDirection: 'row', gap: 4 },
+  gasPriceBtn: { flex: 1, paddingVertical: 6, borderRadius: radius.md, alignItems: 'center' },
+  gasPriceBtnText: {
+    fontSize: typography.size.xs, fontWeight: typography.weight.semibold,
+    color: colors.primaryForeground,
+  },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+  statusText: {
+    fontSize: typography.size['3xl'], fontWeight: typography.weight.semibold,
+    color: colors.foreground,
+  },
+  liveStats: { alignItems: 'center', gap: spacing.sm },
+  timer: {
+    fontSize: 48, fontWeight: typography.weight.bold,
+    color: colors.primary, fontVariant: ['tabular-nums'],
+  },
+  mileageText: { fontSize: typography.size['2xl'], color: colors.mutedForeground },
+  bigButton: { width: 180, height: 180, borderRadius: 90, alignItems: 'center', justifyContent: 'center' },
+  bigButtonText: {
+    fontSize: typography.size.xl, fontWeight: typography.weight.semibold,
+    color: colors.primaryForeground,
+  },
 });
