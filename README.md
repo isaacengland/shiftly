@@ -1,6 +1,6 @@
 # Shiftly
 
-Cross-platform dash tracking app for gig workers.
+Cross-platform session tracking app for gig workers.
 
 ## Stack
 - React Native + Expo (managed workflow)
