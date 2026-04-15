@@ -1,20 +1,46 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Text } from 'react-native';
+import DashScreen from './src/screens/DashScreen';
+import LogScreen from './src/screens/LogScreen';
+import StatsScreen from './src/screens/StatsScreen';
 
-export default function App() {
+const Tab = createBottomTabNavigator();
+
+function TabIcon({ label, focused }: { label: string; focused: boolean }) {
+  const icons: Record<string, string> = {
+    Dash: '🚗',
+    Log: '📋',
+    Stats: '📊',
+  };
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
+      {icons[label]}
+    </Text>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label={route.name} focused={focused} />
+          ),
+          tabBarStyle: { backgroundColor: '#1a1a1a', borderTopColor: '#333' },
+          tabBarActiveTintColor: '#639922',
+          tabBarInactiveTintColor: '#9fa7b3',
+          headerStyle: { backgroundColor: '#1a1a1a' },
+          headerTintColor: '#fff',
+          headerTitleStyle: { fontWeight: '600' },
+        })}
+      >
+        <Tab.Screen name="Dash" component={DashScreen} />
+        <Tab.Screen name="Log" component={LogScreen} />
+        <Tab.Screen name="Stats" component={StatsScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
