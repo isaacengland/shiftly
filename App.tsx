@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text } from 'react-native';
+import { Car, FileText, BarChart3, User } from 'lucide-react-native';
 import DashScreen from './src/screens/DashScreen';
 import SessionHistoryScreen from './src/screens/SessionHistoryScreen';
 import LogFormScreen from './src/screens/LogFormScreen';
@@ -10,7 +10,7 @@ import SessionDetailScreen from './src/screens/SessionDetailScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import VehiclesScreen from './src/screens/VehiclesScreen';
-import { colors, typography } from './src/theme';
+import { colors } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 const LogStack = createNativeStackNavigator();
@@ -47,15 +47,14 @@ export default function App() {
     <NavigationContainer>
       <Tab.Navigator
         screenOptions={({ route }) => ({
-          tabBarIcon: ({ focused }) => {
-            const icons: Record<string, string> = {
-              Dash: '🚗', Log: '📋', Stats: '📊', Profile: '👤',
+          tabBarIcon: ({ color, size }) => {
+            const icons: Record<string, React.ReactElement> = {
+              Dash:    <Car size={size} color={color} />,
+              Log:     <FileText size={size} color={color} />,
+              Stats:   <BarChart3 size={size} color={color} />,
+              Profile: <User size={size} color={color} />,
             };
-            return (
-              <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
-                {icons[route.name]}
-              </Text>
-            );
+            return icons[route.name];
           },
           tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
           tabBarActiveTintColor: colors.primary,
