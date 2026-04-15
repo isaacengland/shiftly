@@ -1,9 +1,6 @@
 import { create } from 'zustand';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../lib/supabase';
 import type { SessionLog, Vehicle } from '../types/session';
-
-const SESSIONS_KEY = 'shiftly_sessions';
-const VEHICLES_KEY = 'shiftly_vehicles';
 
 interface SessionState {
   sessions: SessionLog[];
@@ -17,6 +14,40 @@ interface SessionState {
   deleteVehicle: (id: string) => Promise<void>;
 }
 
+function toRow(s: SessionLog) {
+  return {
+    id: s.id,
+    date: s.date,
+    start_time: s.startTime,
+    end_time: s.endTime,
+    miles: s.miles,
+    base_pay: s.basePay,
+    tips: s.tips,
+    extra_pay: s.extraPay,
+    offers: s.offers,
+    deliveries: s.deliveries,
+    gas_price: s.gasPrice,
+    vehicle_id: s.vehicleId || null,
+  };
+}
+
+function fromRow(row: any): SessionLog {
+  return {
+    id: row.id,
+    date: row.date,
+    startTime: row.start_time,
+    endTime: row.end_time,
+    miles: row.miles,
+    basePay: row.base_pay,
+    tips: row.tips,
+    extraPay: row.extra_pay,
+    offers: row.offers,
+    deliveries: row.deliveries,
+    gasPrice: row.gas_price,
+    vehicleId: row.vehicle_id ?? '',
+  };
+}
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   sessions: [],
   vehicles: [],
@@ -24,48 +55,49 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   load: async () => {
     if (get().loaded) return;
-    try {
-      const [sessRaw, vehRaw] = await Promise.all([
-        AsyncStorage.getItem(SESSIONS_KEY),
-        AsyncStorage.getItem(VEHICLES_KEY),
-      ]);
-      set({
-        sessions: sessRaw ? JSON.parse(sessRaw) : [],
-        vehicles: vehRaw ? JSON.parse(vehRaw) : [],
-        loaded: true,
-      });
-    } catch {
-      set({ loaded: true });
-    }
+    const [{ data: sessData }, { data: vehData }] = await Promise.all([
+      supabase.from('sessions').select('*').order('start_time', { ascending: false }),
+      supabase.from('vehicles').select('*').order('name'),
+    ]);
+    set({
+      sessions: (sessData ?? []).map(fromRow),
+      vehicles: (vehData ?? []) as Vehicle[],
+      loaded: true,
+    });
   },
 
   addSession: async (session) => {
-    const sessions = [session, ...get().sessions];
-    set({ sessions });
-    await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    const { data, error } = await supabase
+      .from('sessions').insert(toRow(session)).select().single();
+    if (!error && data) set((s) => ({ sessions: [fromRow(data), ...s.sessions] }));
   },
 
   updateSession: async (id, updates) => {
-    const sessions = get().sessions.map((s) => (s.id === id ? { ...s, ...updates } : s));
-    set({ sessions });
-    await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    const current = get().sessions.find((s) => s.id === id);
+    if (!current) return;
+    const { data, error } = await supabase
+      .from('sessions').update(toRow({ ...current, ...updates })).eq('id', id).select().single();
+    if (!error && data) {
+      set((s) => ({ sessions: s.sessions.map((x) => (x.id === id ? fromRow(data) : x)) }));
+    }
   },
 
   addVehicle: async (vehicle) => {
-    const vehicles = [...get().vehicles, vehicle];
-    set({ vehicles });
-    await AsyncStorage.setItem(VEHICLES_KEY, JSON.stringify(vehicles));
+    const { data, error } = await supabase
+      .from('vehicles').insert(vehicle).select().single();
+    if (!error && data) set((s) => ({ vehicles: [...s.vehicles, data as Vehicle] }));
   },
 
   updateVehicle: async (id, updates) => {
-    const vehicles = get().vehicles.map((v) => (v.id === id ? { ...v, ...updates } : v));
-    set({ vehicles });
-    await AsyncStorage.setItem(VEHICLES_KEY, JSON.stringify(vehicles));
+    const { data, error } = await supabase
+      .from('vehicles').update(updates).eq('id', id).select().single();
+    if (!error && data) {
+      set((s) => ({ vehicles: s.vehicles.map((v) => (v.id === id ? (data as Vehicle) : v)) }));
+    }
   },
 
   deleteVehicle: async (id) => {
-    const vehicles = get().vehicles.filter((v) => v.id !== id);
-    set({ vehicles });
-    await AsyncStorage.setItem(VEHICLES_KEY, JSON.stringify(vehicles));
+    const { error } = await supabase.from('vehicles').delete().eq('id', id);
+    if (!error) set((s) => ({ vehicles: s.vehicles.filter((v) => v.id !== id) }));
   },
 }));
