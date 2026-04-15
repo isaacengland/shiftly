@@ -80,7 +80,7 @@ export default function StatsScreen() {
   const totalHours = filtered.reduce((n, s) => n + (s.endTime - s.startTime) / 3_600_000, 0);
   const avgHourlyGross = totalHours > 0 ? totalEarnings / totalHours : 0;
   const avgHourlyProfit = totalHours > 0 ? profit / totalHours : 0;
-  const mileageDeduction = totalMiles * 0.70;
+  const mileageDeduction = totalMiles * 0.725;
   const avgNetPerMile = totalMiles > 0 ? profit / totalMiles : 0;
   const avgPerDelivery = totalDeliveries > 0 ? totalEarnings / totalDeliveries : 0;
 
