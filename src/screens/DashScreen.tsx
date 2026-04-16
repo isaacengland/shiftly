@@ -13,10 +13,13 @@ type NavProp = BottomTabNavigationProp<RootTabParamList>;
 export default function DashScreen() {
   const navigation = useNavigation<NavProp>();
   const { isActive, startTime, miles, gasPrice, startDash, endDash, setGasPrice } = useDashStore();
-  const { permissionStatus } = useLocationTracking();
+  const { fgPermission, bgPermission } = useLocationTracking();
   const [elapsed, setElapsed] = useState(0);
   const [editingGasPrice, setEditingGasPrice] = useState(false);
   const [tempGasPrice, setTempGasPrice] = useState(gasPrice);
+
+  const gpsOk = fgPermission === 'granted';
+  const bgOk = bgPermission === 'granted';
 
   // Live elapsed timer
   useEffect(() => {
@@ -44,11 +47,9 @@ export default function DashScreen() {
     return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
   };
 
-  const gpsOk = permissionStatus === 'granted';
-
   return (
     <SafeAreaView style={s.root}>
-      {/* Gas price chip + GPS indicator — only visible when idle */}
+      {/* Top row — only visible when idle */}
       {!isActive && (
         <View style={s.topRow}>
           {/* GPS status badge */}
@@ -99,6 +100,15 @@ export default function DashScreen() {
         </View>
       )}
 
+      {/* Background location nudge — shown below top row when fg granted but bg denied */}
+      {!isActive && gpsOk && !bgOk && bgPermission !== 'undetermined' && (
+        <View style={s.bgNudge}>
+          <Text style={s.bgNudgeText}>
+            Mileage won't track while DoorDash is open. Go to Settings → Shiftly → Location → Always to fix this.
+          </Text>
+        </View>
+      )}
+
       {/* Centered content */}
       <View style={s.center}>
         <Text style={s.statusText}>{isActive ? 'Dashing...' : 'Ready to Dash'}</Text>
@@ -112,6 +122,9 @@ export default function DashScreen() {
             </View>
             {!gpsOk && (
               <Text style={s.gpsWarning}>Location permission denied — mileage unavailable</Text>
+            )}
+            {gpsOk && !bgOk && (
+              <Text style={s.bgWarning}>Background location off — switch back to Shiftly to keep mileage updating</Text>
             )}
           </View>
         )}
@@ -142,6 +155,19 @@ const s = StyleSheet.create({
     borderRadius: radius.lg, paddingHorizontal: spacing.sm, paddingVertical: 6,
   },
   gpsText: { fontSize: typography.size.xs, fontWeight: typography.weight.semibold },
+  bgNudge: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    backgroundColor: colors.muted,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  bgNudgeText: {
+    fontSize: typography.size.xs,
+    color: colors.mutedForeground,
+    lineHeight: 16,
+  },
   gasPriceChip: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm,
@@ -176,6 +202,7 @@ const s = StyleSheet.create({
   mileageRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mileageText: { fontSize: typography.size['2xl'], color: colors.mutedForeground },
   gpsWarning: { fontSize: typography.size.xs, color: colors.destructive, textAlign: 'center', maxWidth: 240 },
+  bgWarning: { fontSize: typography.size.xs, color: colors.mutedForeground, textAlign: 'center', maxWidth: 240 },
   bigButton: { width: 180, height: 180, borderRadius: 90, alignItems: 'center', justifyContent: 'center' },
   bigButtonText: {
     fontSize: typography.size.xl, fontWeight: typography.weight.semibold,
