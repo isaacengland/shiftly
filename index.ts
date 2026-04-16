@@ -1,3 +1,7 @@
+// Background task must be imported before registerRootComponent so that
+// TaskManager.defineTask() is called before any location events can arrive.
+import './src/tasks/locationTask';
+
 import { registerRootComponent } from 'expo';
 
 import App from './App';
