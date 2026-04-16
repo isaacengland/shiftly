@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, TextInput, StyleSheet, SafeAreaView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Pencil } from 'lucide-react-native';
+import { Pencil, MapPin, MapPinOff } from 'lucide-react-native';
 import { useDashStore } from '../store/dashStore';
+import { useLocationTracking } from '../hooks/useLocationTracking';
 import { colors, typography, spacing, radius } from '../theme';
 import type { RootTabParamList } from '../types/navigation';
 
@@ -11,8 +12,8 @@ type NavProp = BottomTabNavigationProp<RootTabParamList>;
 
 export default function DashScreen() {
   const navigation = useNavigation<NavProp>();
-  const { isActive, startTime, miles, gasPrice, startDash, endDash, setMiles, setGasPrice } =
-    useDashStore();
+  const { isActive, startTime, miles, gasPrice, startDash, endDash, setGasPrice } = useDashStore();
+  const { permissionStatus } = useLocationTracking();
   const [elapsed, setElapsed] = useState(0);
   const [editingGasPrice, setEditingGasPrice] = useState(false);
   const [tempGasPrice, setTempGasPrice] = useState(gasPrice);
@@ -26,13 +27,9 @@ export default function DashScreen() {
     return () => clearInterval(interval);
   }, [isActive, startTime]);
 
-  // Simulated mileage — GPS tracking is a separate backlog item
+  // Reset elapsed when a new dash starts
   useEffect(() => {
-    if (!isActive) return;
-    const interval = setInterval(() => {
-      setMiles(useDashStore.getState().miles + Math.random() * 0.1);
-    }, 3000);
-    return () => clearInterval(interval);
+    if (!isActive) setElapsed(0);
   }, [isActive]);
 
   const handleEnd = () => {
@@ -47,11 +44,24 @@ export default function DashScreen() {
     return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
   };
 
+  const gpsOk = permissionStatus === 'granted';
+
   return (
     <SafeAreaView style={s.root}>
-      {/* Gas price chip — only visible when idle */}
+      {/* Gas price chip + GPS indicator — only visible when idle */}
       {!isActive && (
-        <View style={s.gasPriceRow}>
+        <View style={s.topRow}>
+          {/* GPS status badge */}
+          <View style={[s.gpsBadge, { backgroundColor: gpsOk ? colors.surface : colors.destructive + '22' }]}>
+            {gpsOk
+              ? <MapPin size={12} color={colors.primary} />
+              : <MapPinOff size={12} color={colors.destructive} />}
+            <Text style={[s.gpsText, { color: gpsOk ? colors.primary : colors.destructive }]}>
+              {gpsOk ? 'GPS ready' : 'No location'}
+            </Text>
+          </View>
+
+          {/* Gas price chip */}
           {editingGasPrice ? (
             <View style={s.gasPriceEditCard}>
               <Text style={s.gasPriceLabel}>Gas Price</Text>
@@ -96,7 +106,13 @@ export default function DashScreen() {
         {isActive && (
           <View style={s.liveStats}>
             <Text style={s.timer}>{formatTime(elapsed)}</Text>
-            <Text style={s.mileageText}>{miles.toFixed(1)} mi</Text>
+            <View style={s.mileageRow}>
+              <MapPin size={16} color={gpsOk ? colors.primary : colors.mutedForeground} />
+              <Text style={s.mileageText}>{miles.toFixed(2)} mi</Text>
+            </View>
+            {!gpsOk && (
+              <Text style={s.gpsWarning}>Location permission denied — mileage unavailable</Text>
+            )}
           </View>
         )}
 
@@ -114,7 +130,18 @@ export default function DashScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  gasPriceRow: { alignItems: 'flex-end', paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+  },
+  gpsBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderRadius: radius.lg, paddingHorizontal: spacing.sm, paddingVertical: 6,
+  },
+  gpsText: { fontSize: typography.size.xs, fontWeight: typography.weight.semibold },
   gasPriceChip: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm,
@@ -146,7 +173,9 @@ const s = StyleSheet.create({
     fontSize: 48, fontWeight: typography.weight.bold,
     color: colors.primary, fontVariant: ['tabular-nums'],
   },
+  mileageRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mileageText: { fontSize: typography.size['2xl'], color: colors.mutedForeground },
+  gpsWarning: { fontSize: typography.size.xs, color: colors.destructive, textAlign: 'center', maxWidth: 240 },
   bigButton: { width: 180, height: 180, borderRadius: 90, alignItems: 'center', justifyContent: 'center' },
   bigButtonText: {
     fontSize: typography.size.xl, fontWeight: typography.weight.semibold,
