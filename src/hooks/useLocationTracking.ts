@@ -1,105 +1,71 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as Location from 'expo-location';
 import { useDashStore } from '../store/dashStore';
+import { LOCATION_TASK_NAME, resetLocationTask } from '../tasks/locationTask';
 
 type PermissionStatus = 'undetermined' | 'granted' | 'denied';
 
 /**
- * Haversine formula — returns distance in miles between two lat/lng points.
- */
-function haversineDistanceMiles(
-  lat1: number, lon1: number,
-  lat2: number, lon2: number,
-): number {
-  const R = 3958.8; // Earth radius in miles
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-    Math.cos((lat2 * Math.PI) / 180) *
-    Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-/**
- * Tracks GPS mileage while a dash is active.
+ * Manages background GPS mileage tracking for an active dash.
  *
- * - Requests foreground location permission on mount.
- * - Starts/stops the watcher based on `isActive` from dashStore.
- * - Filters out noisy GPS jitter (< 10m accuracy or < 0.005 mi delta).
- * - Accumulates total miles into dashStore via setMiles.
+ * Uses Location.startLocationUpdatesAsync so tracking continues even when
+ * the user switches to DoorDash or another app. The actual distance
+ * accumulation and store updates happen inside the TaskManager task
+ * defined in src/tasks/locationTask.ts.
+ *
+ * Permission flow:
+ *   1. Requests foreground permission first (required before background).
+ *   2. Then requests background permission ("Always Allow").
+ *   Both are needed for tracking to work while DoorDash is active.
  */
 export function useLocationTracking() {
-  const { isActive, setMiles, miles } = useDashStore();
+  const { isActive } = useDashStore();
   const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>('undetermined');
-  const watcherRef = useRef<Location.LocationSubscription | null>(null);
-  const lastPositionRef = useRef<{ lat: number; lon: number } | null>(null);
-  const accumulatedMilesRef = useRef<number>(0);
 
-  // Request permission once on mount
+  // Request foreground then background permission on mount
   useEffect(() => {
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      setPermissionStatus(status === 'granted' ? 'granted' : 'denied');
+      const { status: fgStatus } = await Location.requestForegroundPermissionsAsync();
+      if (fgStatus !== 'granted') {
+        setPermissionStatus('denied');
+        return;
+      }
+
+      const { status: bgStatus } = await Location.requestBackgroundPermissionsAsync();
+      setPermissionStatus(bgStatus === 'granted' ? 'granted' : 'denied');
     })();
   }, []);
 
-  // Start / stop watching based on isActive
+  // Start / stop the background task based on isActive
   useEffect(() => {
     if (!isActive || permissionStatus !== 'granted') {
-      // Stop any existing watcher when dash ends or permission missing
-      if (watcherRef.current) {
-        watcherRef.current.remove();
-        watcherRef.current = null;
-      }
-      // Reset internal tracking state when dash ends
-      if (!isActive) {
-        lastPositionRef.current = null;
-        accumulatedMilesRef.current = 0;
-      }
+      // Stop tracking if running
+      Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME).then((running) => {
+        if (running) Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+      });
       return;
     }
 
-    let cancelled = false;
+    // Reset accumulated state and start the background task
+    resetLocationTask();
 
-    (async () => {
-      watcherRef.current = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.High,
-          distanceInterval: 10, // only emit if moved ≥ 10 metres
-          timeInterval: 5000,   // and at most every 5 seconds
-        },
-        (location) => {
-          if (cancelled) return;
-
-          const { latitude, longitude, accuracy } = location.coords;
-
-          // Skip readings with poor accuracy (> 20m)
-          if (accuracy !== null && accuracy > 20) return;
-
-          const prev = lastPositionRef.current;
-          if (prev) {
-            const delta = haversineDistanceMiles(prev.lat, prev.lon, latitude, longitude);
-
-            // Filter micro-jitter (< ~8m = 0.005 mi) that slips through distanceInterval
-            if (delta >= 0.005) {
-              accumulatedMilesRef.current += delta;
-              setMiles(parseFloat(accumulatedMilesRef.current.toFixed(2)));
-            }
-          }
-
-          lastPositionRef.current = { lat: latitude, lon: longitude };
-        },
-      );
-    })();
+    Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
+      accuracy: Location.Accuracy.High,
+      distanceInterval: 10,       // emit every ≥ 10 metres moved
+      timeInterval: 5000,         // and no more than every 5 seconds
+      pausesUpdatesAutomatically: false, // never let iOS auto-pause the tracker
+      showsBackgroundLocationIndicator: true, // blue bar on iOS — lets user know it's running
+      foregroundService: {        // Android: keeps the task alive as a foreground service
+        notificationTitle: 'Shiftly is tracking your mileage',
+        notificationBody: 'Tap to return to the app.',
+        notificationColor: '#6366F1',
+      },
+    });
 
     return () => {
-      cancelled = true;
-      if (watcherRef.current) {
-        watcherRef.current.remove();
-        watcherRef.current = null;
-      }
+      Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME).then((running) => {
+        if (running) Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+      });
     };
   }, [isActive, permissionStatus]);
 
