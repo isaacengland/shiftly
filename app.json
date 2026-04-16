@@ -15,7 +15,9 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Shiftly tracks your mileage while you're dashing so you don't have to enter it manually."
+        "NSLocationWhenInUseUsageDescription": "Shiftly tracks your mileage while you're dashing so you don't have to enter it manually.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Shiftly tracks your mileage in the background so it keeps running while you use the DoorDash app.",
+        "UIBackgroundModes": ["location"]
       }
     },
     "android": {
@@ -27,7 +29,10 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "web": {
@@ -37,7 +42,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Shiftly tracks your mileage while you're dashing so you don't have to enter it manually."
+          "locationWhenInUsePermission": "Shiftly tracks your mileage while you're dashing so you don't have to enter it manually.",
+          "locationAlwaysAndWhenInUsePermission": "Shiftly tracks your mileage in the background so it keeps running while you use the DoorDash app.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true
         }
       ]
     ]
