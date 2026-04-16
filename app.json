@@ -2,7 +2,7 @@
   "expo": {
     "name": "shiftly",
     "slug": "shiftly",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,8 +17,13 @@
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Shiftly tracks your mileage while you're dashing so you don't have to enter it manually.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Shiftly tracks your mileage in the background so it keeps running while you use the DoorDash app.",
-        "UIBackgroundModes": ["location"]
-      }
+        "UIBackgroundModes": [
+          "location",
+          "location"
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.isaacengland.shiftly"
     },
     "android": {
       "adaptiveIcon": {
@@ -33,7 +38,8 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION"
-      ]
+      ],
+      "package": "com.anonymous.shiftly"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -48,6 +54,11 @@
           "isAndroidBackgroundLocationEnabled": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d7ec4b66-13c6-4811-a15e-95f534fc60eb"
+      }
+    }
   }
 }
