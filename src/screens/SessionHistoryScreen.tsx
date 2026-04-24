@@ -28,7 +28,7 @@ export default function SessionHistoryScreen() {
   };
 
   const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   const formatRange = (start: number, end: number) => {
     const fmt = (ts: number) =>
