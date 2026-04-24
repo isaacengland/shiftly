@@ -54,8 +54,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if (get().loaded) return;
     try {
       const raw = await AsyncStorage.getItem(SETTINGS_KEY);
-      if (raw) set({ ...JSON.parse(raw), loaded: true });
-      else set({ loaded: true });
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        set({
+          ...parsed,
+          gasPrice: parsed.gasPrice ?? get().gasPrice, // keep store default if not in storage
+          loaded: true,
+        });
+      } else {
+        set({ loaded: true });
+      }
     } catch { set({ loaded: true }); }
   },
 
@@ -66,7 +74,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         SETTINGS_KEY,
         JSON.stringify({ hourlyGoal, gasPrice, dateFilter, customRange, statVisibility })
       );
-    } catch {}
+      console.log('[settings] saved gasPrice:', gasPrice);
+    } catch (e) {
+      console.log('[settings] save error:', e);
+    }
   },
 
   setHourlyGoal: (hourlyGoal) => { set({ hourlyGoal }); get().save(); },
