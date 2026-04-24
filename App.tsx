@@ -14,6 +14,7 @@ import VehiclesScreen from './src/screens/VehiclesScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import { colors } from './src/theme';
 import { supabase } from './src/lib/supabase';
+import { useSettingsStore } from './src/store/settingsStore';
 
 const Tab = createBottomTabNavigator();
 const LogStack = createNativeStackNavigator();
@@ -79,8 +80,11 @@ function MainApp() {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const loadSettings = useSettingsStore((s) => s.load);
 
   useEffect(() => {
+    loadSettings();
+
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
