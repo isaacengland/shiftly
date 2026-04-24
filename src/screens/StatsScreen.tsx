@@ -256,8 +256,10 @@ export default function StatsScreen() {
               const val = heatmap[day][time];
               return (
                 <View key={time} style={[s.hmCell, { backgroundColor: heatColor(val, goal) }]}>
-                  {val > 0 && (
-                    <Text style={[s.hmCellText, { color: heatText(val, goal) }]}>${val.toFixed(0)}</Text>
+                  {val !== 0 && (
+                    <Text style={[s.hmCellText, { color: heatText(val, goal) }]}>
+                      {val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`}
+                    </Text>
                   )}
                 </View>
               );
