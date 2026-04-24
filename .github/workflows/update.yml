@@ -23,8 +23,11 @@ jobs:
         run: npm ci
 
       - name: Push EAS update
-        run: npx eas-cli update --branch development --platform ios --message "${{ github.event.head_commit.message }}" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          MESSAGE=$(echo "$COMMIT_MSG" | head -n 1)
+          npx eas-cli update --branch development --platform ios --message "$MESSAGE" --non-interactive
