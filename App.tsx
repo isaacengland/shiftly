@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Car, FileText, BarChart3, User } from 'lucide-react-native';
+import { type Session } from '@supabase/supabase-js';
 import DashScreen from './src/screens/DashScreen';
 import SessionHistoryScreen from './src/screens/SessionHistoryScreen';
 import LogFormScreen from './src/screens/LogFormScreen';
@@ -10,7 +11,9 @@ import SessionDetailScreen from './src/screens/SessionDetailScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import VehiclesScreen from './src/screens/VehiclesScreen';
+import AuthScreen from './src/screens/AuthScreen';
 import { colors } from './src/theme';
+import { supabase } from './src/lib/supabase';
 
 const Tab = createBottomTabNavigator();
 const LogStack = createNativeStackNavigator();
@@ -42,7 +45,7 @@ function ProfileNavigator() {
   );
 }
 
-export default function App() {
+function MainApp() {
   return (
     <NavigationContainer>
       <Tab.Navigator
@@ -71,4 +74,26 @@ export default function App() {
       </Tab.Navigator>
     </NavigationContainer>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) return null;
+
+  return session ? <MainApp /> : <AuthScreen />;
 }
