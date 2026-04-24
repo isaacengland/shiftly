@@ -1,69 +1,72 @@
 # Shiftly
 
-Cross-platform session tracking app for gig workers.
+Session tracking app for gig workers. Log shifts, track mileage, and analyze earnings.
 
 ## Stack
-- React Native + Expo (managed workflow)
+
+- React Native + Expo (bare workflow)
 - TypeScript
 - React Navigation
 - Zustand
+- Supabase (auth + database)
 - expo-location (GPS mileage tracking)
-- NocoDB REST API (backend)
+- EAS Build + EAS Update (CI/CD)
 
 ## Project Structure
+
 ```
 src/
-  api/          # NocoDB API calls — swap this layer when migrating backend
-  components/   # Shared UI components
+  lib/          # Supabase client
   screens/      # App screens
-  hooks/        # Custom hooks (useLocation, useTimer, etc.)
   store/        # Zustand state
   types/        # TypeScript types
+  theme.ts      # Colors, spacing, typography
 ```
 
-## Getting Started
+## Environment Variables
+
+Create a `.env` file in the project root:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
+
+Both values are available in your Supabase dashboard under **Project Settings → API**.
+
+## Development Workflow
+
+Shiftly uses EAS Update for over-the-air delivery of JS/TS changes to a development build installed on a physical device. No Mac, no local server, no same-network requirement.
+
+### First-time setup
+
+Install the development build on your iPhone:
 
 ```bash
-npm install
-npx expo start
+eas build --profile development --platform ios
 ```
 
-## Remote Development
+When the build finishes, open the link from expo.dev in Safari on your iPhone and install it (Settings → General → VPN & Device Management → Trust).
 
-To access the dev server from a device that isn't on the same network as your dev machine (e.g. a phone on mobile data), use a Cloudflare tunnel.
+### Daily workflow
 
-### Prerequisites
-- `cloudflared` installed on your dev machine and authenticated (`cloudflared tunnel login`)
-- A named tunnel created and routed to a hostname you control (`cloudflared tunnel create shiftly-dev`)
-
-### Setup
-
-Add the following to your `.env`:
-
-```
-EXPO_PACKAGER_PROXY_URL=https://shiftly-dev.yourdomain.com
-```
-
-### Running
-
-Start the tunnel in one terminal:
+Push changes to `main` — a GitHub Actions workflow automatically runs `eas update` and delivers the update to your device:
 
 ```bash
-cloudflared tunnel run shiftly-dev
+git add .
+git commit -m "your message"
+git push
 ```
 
-Start Expo in another:
+Open the dev client on your iPhone, go to the **Updates** tab, and load the latest update.
+
+### When you need a new build
+
+A new `eas build` is only required when you add a package with native code (e.g. a new Expo SDK module). Pure JS/TS changes are always OTA.
+
+## Releases
 
 ```bash
-npx expo start
+eas build --profile production --platform ios
+eas submit --platform ios
 ```
-
-Then open Expo Go on your device, tap **Enter URL manually**, and enter:
-
-```
-exp://shiftly-dev.yourdomain.com
-```
-
-### Notes
-- If you're on the same network as your dev machine, the tunnel isn't needed — Expo's default LAN mode will be faster.
-- The named tunnel URL is permanent, so you only need to enter it in Expo Go once.
