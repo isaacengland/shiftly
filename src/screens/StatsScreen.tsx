@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
 } from 'react-native';
-import { Pencil, Settings, SlidersHorizontal } from 'lucide-react-native';
+import { Pencil, Settings, SlidersHorizontal, Info, X } from 'lucide-react-native';
 import { useSessionStore } from '../store/sessionStore';
 import { useSettingsStore } from '../store/settingsStore';
 import type { StatVisibility } from '../store/settingsStore';
@@ -37,6 +37,57 @@ function heatText(value: number, goal: number): string {
   return r >= 0.75 && r < 1.3 ? '#111111' : '#ffffff';
 }
 
+const TOOLTIPS: Record<string, { title: string; body: string }> = {
+  grossEarnings: {
+    title: 'Gross Earnings',
+    body: 'Total of base pay + tips + extra delivery pay across all sessions in the selected period. Does not account for fuel or other costs.',
+  },
+  profit: {
+    title: 'Profit',
+    body: 'Gross earnings minus estimated fuel cost. Fuel cost per session is calculated as (miles ÷ vehicle MPG) × gas price.',
+  },
+  fuelCost: {
+    title: 'Fuel Cost',
+    body: 'Estimated fuel spent across sessions, calculated as (miles ÷ vehicle MPG) × gas price. Requires a vehicle with MPG and a gas price to be set on each session.',
+  },
+  totalDeliveries: {
+    title: 'Total Deliveries',
+    body: 'Sum of all completed deliveries across sessions in the selected period.',
+  },
+  avgHourlyGross: {
+    title: 'Avg Hourly Gross',
+    body: 'Total gross earnings divided by total dash time in hours. This is a weighted average — longer sessions have proportionally more influence than short ones.',
+  },
+  avgHourlyProfit: {
+    title: 'Avg Hourly Profit',
+    body: 'Total profit (gross minus fuel cost) divided by total dash time in hours. A weighted average across all sessions.',
+  },
+  totalMiles: {
+    title: 'Total Miles',
+    body: 'Sum of all miles driven across sessions in the selected period.',
+  },
+  mileageDeduction: {
+    title: 'Mileage Deduction',
+    body: 'Total miles × the IRS standard mileage rate of $0.725/mile. This is the amount you may be able to deduct from taxable self-employment income. Consult a tax professional for your situation.',
+  },
+  totalOffers: {
+    title: 'Total Offers',
+    body: 'Sum of all delivery offers received across sessions. Compare with Total Deliveries to see your acceptance rate.',
+  },
+  avgNetEarningsPerMile: {
+    title: 'Avg Net / Mile',
+    body: 'Total profit divided by total miles driven. Shows how efficiently you\'re converting miles into earnings after accounting for fuel cost.',
+  },
+  avgEarningsPerDelivery: {
+    title: 'Avg / Delivery',
+    body: 'Total gross earnings divided by total deliveries completed. Shows your average payout per delivery across all sessions.',
+  },
+  totalSessions: {
+    title: 'Total Sessions',
+    body: 'Number of dash sessions logged in the selected period.',
+  },
+};
+
 export default function StatsScreen() {
   const { sessions, vehicles, load: loadSessions } = useSessionStore();
   const {
@@ -49,18 +100,19 @@ export default function StatsScreen() {
   const [editingGoal, setEditingGoal] = useState(false);
   const [tempGoal, setTempGoal] = useState(hourlyGoal);
   const [tempCustom, setTempCustom] = useState(customRange);
+  const [tooltip, setTooltip] = useState<{ title: string; body: string } | null>(null);
 
   useEffect(() => { loadSessions(); loadSettings(); }, []);
 
   const filtered = sessions.filter((s) => {
-    const d = new Date(s.date);
+    const d = new Date(s.date + 'T00:00:00');
     const now = new Date();
     if (dateFilter === 'today') return d.toDateString() === now.toDateString();
     if (dateFilter === 'week') { const w = new Date(now); w.setDate(now.getDate() - 7); return d >= w; }
     if (dateFilter === 'month') { const m = new Date(now); m.setMonth(now.getMonth() - 1); return d >= m; }
     if (dateFilter === 'custom' && customRange.start && customRange.end) {
-      const end = new Date(customRange.end); end.setHours(23, 59, 59, 999);
-      return d >= new Date(customRange.start) && d <= end;
+      const end = new Date(customRange.end + 'T00:00:00'); end.setHours(23, 59, 59, 999);
+      return d >= new Date(customRange.start + 'T00:00:00') && d <= end;
     }
     return true;
   });
@@ -108,9 +160,19 @@ export default function StatsScreen() {
     return 'All Time';
   };
 
-  const StatCard = ({ label, value, color }: { label: string; value: string; color?: string }) => (
+  const StatCard = ({ label, value, color, tooltipKey }: {
+    label: string; value: string; color?: string; tooltipKey: keyof typeof TOOLTIPS;
+  }) => (
     <View style={s.statCard}>
-      <Text style={s.statLabel}>{label}</Text>
+      <View style={s.statCardHeader}>
+        <Text style={s.statLabel}>{label}</Text>
+        <TouchableOpacity
+          onPress={() => setTooltip(TOOLTIPS[tooltipKey])}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Info size={13} color={colors.mutedForeground} />
+        </TouchableOpacity>
+      </View>
       <Text style={[s.statValue, color ? { color } : {}]}>{value}</Text>
     </View>
   );
@@ -139,18 +201,18 @@ export default function StatsScreen() {
 
       {/* Stat cards */}
       <View style={s.grid}>
-        {statVisibility.grossEarnings && <StatCard label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.profit && <StatCard label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" />}
-        {statVisibility.fuelCost && <StatCard label="Fuel Cost" value={`$${totalGas.toFixed(2)}`} color={colors.destructive} />}
-        {statVisibility.totalDeliveries && <StatCard label="Total Deliveries" value={totalDeliveries.toString()} />}
-        {statVisibility.avgHourlyGross && <StatCard label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.avgHourlyProfit && <StatCard label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" />}
-        {statVisibility.totalMiles && <StatCard label="Total Miles" value={totalMiles.toFixed(1)} />}
-        {statVisibility.mileageDeduction && <StatCard label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} />}
-        {statVisibility.totalOffers && <StatCard label="Total Offers" value={totalOffers.toString()} />}
-        {statVisibility.avgNetEarningsPerMile && <StatCard label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.avgEarningsPerDelivery && <StatCard label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.totalSessions && <StatCard label="Total Sessions" value={filtered.length.toString()} />}
+        {statVisibility.grossEarnings && <StatCard tooltipKey="grossEarnings" label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} />}
+        {statVisibility.profit && <StatCard tooltipKey="profit" label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" />}
+        {statVisibility.fuelCost && <StatCard tooltipKey="fuelCost" label="Fuel Cost" value={`$${totalGas.toFixed(2)}`} color={colors.destructive} />}
+        {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} />}
+        {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} />}
+        {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" />}
+        {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(1)} />}
+        {statVisibility.mileageDeduction && <StatCard tooltipKey="mileageDeduction" label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} />}
+        {statVisibility.totalOffers && <StatCard tooltipKey="totalOffers" label="Total Offers" value={totalOffers.toString()} />}
+        {statVisibility.avgNetEarningsPerMile && <StatCard tooltipKey="avgNetEarningsPerMile" label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} />}
+        {statVisibility.avgEarningsPerDelivery && <StatCard tooltipKey="avgEarningsPerDelivery" label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} />}
+        {statVisibility.totalSessions && <StatCard tooltipKey="totalSessions" label="Total Sessions" value={filtered.length.toString()} />}
       </View>
 
       {/* Heatmap */}
@@ -212,6 +274,21 @@ export default function StatsScreen() {
           <Text style={s.legendLabel}>Above Goal</Text>
         </View>
       </View>
+
+      {/* Tooltip modal */}
+      <Modal visible={!!tooltip} transparent animationType="fade">
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setTooltip(null)}>
+          <View style={s.tooltipCard} onStartShouldSetResponder={() => true}>
+            <View style={s.tooltipHeader}>
+              <Text style={s.tooltipTitle}>{tooltip?.title}</Text>
+              <TouchableOpacity onPress={() => setTooltip(null)}>
+                <X size={18} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+            <Text style={s.tooltipBody}>{tooltip?.body}</Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Settings modal */}
       <Modal visible={showSettings} transparent animationType="fade">
@@ -310,7 +387,8 @@ const s = StyleSheet.create({
   iconBtn: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   statCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm, width: '47%' },
-  statLabel: { fontSize: typography.size.xs, color: colors.mutedForeground, marginBottom: 4 },
+  statCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  statLabel: { fontSize: typography.size.xs, color: colors.mutedForeground, flex: 1 },
   statValue: { fontSize: typography.size.xl, color: colors.foreground, fontWeight: typography.weight.semibold },
   heatmapCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 6 },
   heatmapHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
@@ -336,6 +414,13 @@ const s = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.xs },
   legendLabel: { fontSize: 9, color: colors.mutedForeground },
   legendSwatch: { width: 16, height: 10, borderRadius: 2 },
+  tooltipCard: {
+    backgroundColor: colors.surface, borderRadius: radius.xl,
+    padding: spacing.lg, width: '85%', gap: spacing.sm,
+  },
+  tooltipHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tooltipTitle: { color: colors.foreground, fontSize: typography.size.base, fontWeight: typography.weight.semibold, flex: 1 },
+  tooltipBody: { color: colors.mutedForeground, fontSize: typography.size.sm, lineHeight: 20 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', alignItems: 'center' },
   modalCard: {
     backgroundColor: colors.surface, borderRadius: radius.xl,
