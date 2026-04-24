@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Pencil, MapPin, MapPinOff } from 'lucide-react-native';
 import { useDashStore } from '../store/dashStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import { colors, typography, spacing, radius } from '../theme';
 import type { RootTabParamList } from '../types/navigation';
@@ -12,7 +13,8 @@ type NavProp = BottomTabNavigationProp<RootTabParamList>;
 
 export default function DashScreen() {
   const navigation = useNavigation<NavProp>();
-  const { isActive, startTime, miles, gasPrice, startDash, endDash, setGasPrice } = useDashStore();
+  const { isActive, startTime, miles, startDash, endDash } = useDashStore();
+  const { gasPrice, setGasPrice } = useSettingsStore();
   const { fgPermission, bgPermission } = useLocationTracking();
   const [elapsed, setElapsed] = useState(0);
   const [editingGasPrice, setEditingGasPrice] = useState(false);
@@ -20,6 +22,11 @@ export default function DashScreen() {
 
   const gpsOk = fgPermission === 'granted';
   const bgOk = bgPermission === 'granted';
+
+  // Keep tempGasPrice in sync if gasPrice changes externally (e.g. loaded from storage)
+  useEffect(() => {
+    if (!editingGasPrice) setTempGasPrice(gasPrice);
+  }, [gasPrice, editingGasPrice]);
 
   // Live elapsed timer
   useEffect(() => {
