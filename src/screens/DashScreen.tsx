@@ -111,14 +111,14 @@ export default function DashScreen() {
       {!isActive && gpsOk && !bgOk && bgPermission !== 'undetermined' && (
         <View style={s.bgNudge}>
           <Text style={s.bgNudgeText}>
-            Mileage won't track while DoorDash is open. Go to Settings → Shiftly → Location → Always to fix this.
+            Mileage won't track while Shiftly is in the background. Go to Settings → Shiftly → Location → Always to fix this.
           </Text>
         </View>
       )}
 
       {/* Centered content */}
       <View style={s.center}>
-        <Text style={s.statusText}>{isActive ? 'Dashing...' : 'Ready to Dash'}</Text>
+        <Text style={s.statusText}>{isActive ? 'Driving...' : 'Ready to Drive'}</Text>
 
         {isActive && (
           <View style={s.liveStats}>
@@ -141,7 +141,7 @@ export default function DashScreen() {
           onPress={isActive ? handleEnd : startDash}
           activeOpacity={0.85}
         >
-          <Text style={s.bigButtonText}>{isActive ? 'End Dash' : 'Start Dash'}</Text>
+          <Text style={s.bigButtonText}>{isActive ? 'Stop Driving' : 'Start Driving'}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
