@@ -14,7 +14,8 @@ type NavProp = NativeStackNavigationProp<LogStackParamList, 'LogForm'>;
 
 export default function LogFormScreen() {
   const navigation = useNavigation<NavProp>();
-  const { pendingSession, clearPending, gasPrice } = useDashStore();
+  const { pendingSession, clearPending } = useDashStore();
+  const { gasPrice } = useSettingsStore();
   const { addSession, vehicles, load } = useSessionStore();
   const [showVehiclePicker, setShowVehiclePicker] = useState(false);
 
@@ -26,7 +27,7 @@ export default function LogFormScreen() {
     date: pendingSession?.date ?? new Date().toISOString().split('T')[0],
     startTime: pendingSession ? fmt(pendingSession.startTime) : '18:00',
     endTime: pendingSession ? fmt(pendingSession.endTime) : '21:00',
-    miles: pendingSession ? pendingSession.miles.toFixed(1) : '0',
+    miles: pendingSession ? pendingSession.miles.toFixed(2) : '0.00',
     basePay: '', tips: '', extraPay: '',
     offers: '', deliveries: '',
     gasPrice: pendingSession ? pendingSession.gasPrice.toString() : gasPrice,

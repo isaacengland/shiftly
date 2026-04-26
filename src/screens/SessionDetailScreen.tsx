@@ -183,7 +183,7 @@ export default function SessionDetailScreen({ route }: Props) {
             <Text style={s.detailValue}>{vehicle?.name ?? '—'}</Text>
           )}
         </View>
-        <Row label="Miles Driven" value={`${session.miles.toFixed(1)} mi`} editKey="miles" />
+        <Row label="Miles Driven" value={`${session.miles.toFixed(2)} mi`} editKey="miles" />
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>MPG</Text>
           <Text style={s.detailValue}>{vehicle?.mpg ?? '—'}</Text>
