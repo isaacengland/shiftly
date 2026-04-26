@@ -9,6 +9,7 @@ import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import type { SessionLog } from '../types/session';
+import { useSettingsStore } from '../store/settingsStore';
 
 type NavProp = NativeStackNavigationProp<LogStackParamList, 'LogForm'>;
 

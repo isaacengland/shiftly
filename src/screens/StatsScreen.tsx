@@ -207,7 +207,7 @@ export default function StatsScreen() {
         {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} />}
         {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} />}
         {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" />}
-        {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(1)} />}
+        {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(2)} />}
         {statVisibility.mileageDeduction && <StatCard tooltipKey="mileageDeduction" label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} />}
         {statVisibility.totalOffers && <StatCard tooltipKey="totalOffers" label="Total Offers" value={totalOffers.toString()} />}
         {statVisibility.avgNetEarningsPerMile && <StatCard tooltipKey="avgNetEarningsPerMile" label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} />}
