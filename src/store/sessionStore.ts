@@ -9,6 +9,7 @@ interface SessionState {
   load: () => Promise<void>;
   addSession: (session: SessionLog) => Promise<void>;
   updateSession: (id: string, updates: Partial<SessionLog>) => Promise<void>;
+  deleteSession: (id: string) => Promise<void>;
   addVehicle: (vehicle: Vehicle) => Promise<void>;
   updateVehicle: (id: string, updates: Partial<Vehicle>) => Promise<void>;
   deleteVehicle: (id: string) => Promise<void>;
@@ -80,6 +81,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (!error && data) {
       set((s) => ({ sessions: s.sessions.map((x) => (x.id === id ? fromRow(data) : x)) }));
     }
+  },
+
+  deleteSession: async (id) => {
+    const { error } = await supabase.from('sessions').delete().eq('id', id);
+    if (!error) set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) }));
   },
 
   addVehicle: async (vehicle) => {

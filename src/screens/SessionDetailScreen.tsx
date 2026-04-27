@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Alert,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
@@ -9,9 +9,9 @@ import type { LogStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<LogStackParamList, 'SessionDetail'>;
 
-export default function SessionDetailScreen({ route }: Props) {
+export default function SessionDetailScreen({ route, navigation }: Props) {
   const { sessionId } = route.params;
-  const { sessions, vehicles, updateSession } = useSessionStore();
+  const { sessions, vehicles, updateSession, deleteSession } = useSessionStore();
 
   const session = sessions.find((s) => s.id === sessionId);
   const vehicle = vehicles.find((v) => v.id === session?.vehicleId);
@@ -74,6 +74,24 @@ export default function SessionDetailScreen({ route }: Props) {
       vehicleId: form.vehicleId,
     });
     setEditing(false);
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete session',
+      'This session will be permanently removed.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteSession(sessionId);
+            navigation.goBack();
+          },
+        },
+      ]
+    );
   };
 
   type FormKey = keyof typeof form;
@@ -212,6 +230,12 @@ export default function SessionDetailScreen({ route }: Props) {
         </View>
       </View>
 
+      {!editing && (
+        <TouchableOpacity style={s.deleteBtn} onPress={handleDelete}>
+          <Text style={s.deleteBtnText}>Delete Session</Text>
+        </TouchableOpacity>
+      )}
+
       {/* Vehicle picker modal */}
       <Modal visible={showVehiclePicker} transparent animationType="slide">
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowVehiclePicker(false)}>
@@ -253,6 +277,18 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.md, paddingVertical: 6,
   },
   cancelBtnText: { color: colors.destructiveForeground, fontSize: typography.size.sm },
+  deleteBtn: {
+    backgroundColor: colors.destructive,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.sm,
+  },
+  deleteBtnText: {
+    color: colors.destructiveForeground,
+    fontWeight: typography.weight.semibold,
+    fontSize: typography.size.sm,
+  },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   cardTitle: { color: colors.mutedForeground, fontSize: typography.size.sm, marginBottom: spacing.xs },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
