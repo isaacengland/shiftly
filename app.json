@@ -38,8 +38,7 @@
           "locationAlwaysAndWhenInUsePermission": "Shiftly tracks your mileage in the background so it keeps running while you use the DoorDash app.",
           "isIosBackgroundLocationEnabled": true
         }
-      ],
-      "@react-native-community/datetimepicker"
+      ]
     ],
     "extra": {
       "eas": {
