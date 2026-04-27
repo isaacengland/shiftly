@@ -1,1 +1,14 @@
-aW1wb3J0IHsgY3JlYXRlQ2xpZW50IH0gZnJvbSAnQHN1cGFiYXNlL3N1cGFiYXNlLWpzJzsKaW1wb3J0IEFzeW5jU3RvcmFnZSBmcm9tICdAcmVhY3QtbmF0aXZlL2FzeW5jLXN0b3JhZ2UnOwoKY29uc3QgdXJsID0gcHJvY2Vzcy5lbnYuRVhQT19QVUJMSUNfU1VQQUJBU0VfVVJMITsKY29uc3Qga2V5ID0gcHJvY2Vzcy5lbnYuRVhQT19QVUJMSUNfU1VQQUJBU0VfQU5PTl9LRVkhOwoKZXhwb3J0IGNvbnN0IHN1cGFiYXNlID0gY3JlYXRlQ2xpZW50KHVybCwga2V5LCB7CiAgYXV0aDogewogICAgc3RvcmFnZTogQXN5bmNTdG9yYWdlLAogICAgYXV0b1JlZnJlc2hUb2tlbjogdHJ1ZSwKICAgIHBlcnNpc3RTZXNzaW9uOiB0cnVlLAogICAgZGV0ZWN0U2Vzc2lvbkluVX
+import { createClient } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+
+export const supabase = createClient(url, key, {
+  auth: {
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
