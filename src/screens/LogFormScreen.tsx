@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,6 +10,7 @@ import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import type { SessionLog } from '../types/session';
 import { useSettingsStore } from '../store/settingsStore';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 type NavProp = NativeStackNavigationProp<LogStackParamList, 'LogForm'>;
 
@@ -60,27 +61,34 @@ export default function LogFormScreen() {
 
   const selectedVehicle = vehicles.find((v) => v.id === form.vehicleId);
 
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
+
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {/* Date */}
       <View style={s.fieldCard}>
         <Text style={s.label}>Date</Text>
-        <TextInput style={s.input} value={form.date} onChangeText={(v) => upd('date', v)}
-          placeholderTextColor={colors.mutedForeground} />
+        <TouchableOpacity style={s.input} onPress={() => setShowDatePicker(true)}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
+            {new Date(form.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Start / End time */}
-      <View style={s.row2}>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Start Time</Text>
-          <TextInput style={s.input} value={form.startTime} onChangeText={(v) => upd('startTime', v)}
-            placeholderTextColor={colors.mutedForeground} />
-        </View>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>End Time</Text>
-          <TextInput style={s.input} value={form.endTime} onChangeText={(v) => upd('endTime', v)}
-            placeholderTextColor={colors.mutedForeground} />
-        </View>
+      <View style={[s.fieldCard, s.flex1]}>
+        <Text style={s.label}>Start Time</Text>
+        <TouchableOpacity style={s.input} onPress={() => setShowStartPicker(true)}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.startTime}</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={[s.fieldCard, s.flex1]}>
+        <Text style={s.label}>End Time</Text>
+        <TouchableOpacity style={s.input} onPress={() => setShowEndPicker(true)}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.endTime}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Miles */}
@@ -150,6 +158,78 @@ export default function LogFormScreen() {
         onPress={() => { clearPending(); navigation.navigate('SessionHistory'); }}>
         <Text style={s.cancelBtnText}>Cancel</Text>
       </TouchableOpacity>
+
+      {/* Date Picker */}
+      <Modal visible={showDatePicker} transparent animationType="slide">
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowDatePicker(false)}>
+          <View style={s.modalSheet}>
+            <Text style={s.modalTitle}>Select Date</Text>
+            <DateTimePicker
+              value={new Date(form.date)}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              textColor={colors.foreground}
+              onChange={(_, date) => {
+                if (Platform.OS === 'android') setShowDatePicker(false);
+                if (date) upd('date', date.toISOString().split('T')[0]);
+              }}
+            />
+            {Platform.OS === 'ios' && (
+              <TouchableOpacity style={s.saveBtn} onPress={() => setShowDatePicker(false)}>
+                <Text style={s.saveBtnText}>Done</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Start Time Picker */}
+      <Modal visible={showStartPicker} transparent animationType="slide">
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowStartPicker(false)}>
+          <View style={s.modalSheet}>
+            <Text style={s.modalTitle}>Start Time</Text>
+            <DateTimePicker
+              value={new Date(`${form.date}T${form.startTime}`)}
+              mode="time"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              textColor={colors.foreground}
+              onChange={(_, date) => {
+                if (Platform.OS === 'android') setShowStartPicker(false);
+                if (date) upd('startTime', date.toTimeString().slice(0, 5));
+              }}
+            />
+            {Platform.OS === 'ios' && (
+              <TouchableOpacity style={s.saveBtn} onPress={() => setShowStartPicker(false)}>
+                <Text style={s.saveBtnText}>Done</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* End Time Picker */}
+      <Modal visible={showEndPicker} transparent animationType="slide">
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowEndPicker(false)}>
+          <View style={s.modalSheet}>
+            <Text style={s.modalTitle}>End Time</Text>
+            <DateTimePicker
+              value={new Date(`${form.date}T${form.endTime}`)}
+              mode="time"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              textColor={colors.foreground}
+              onChange={(_, date) => {
+                if (Platform.OS === 'android') setShowEndPicker(false);
+                if (date) upd('endTime', date.toTimeString().slice(0, 5));
+              }}
+            />
+            {Platform.OS === 'ios' && (
+              <TouchableOpacity style={s.saveBtn} onPress={() => setShowEndPicker(false)}>
+                <Text style={s.saveBtnText}>Done</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Vehicle picker bottom sheet */}
       <Modal visible={showVehiclePicker} transparent animationType="slide">
