@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
+import WheelPicker from '../components/WheelPicker';
 
 type Props = NativeStackScreenProps<LogStackParamList, 'SessionDetail'>;
 
@@ -23,6 +24,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
     basePay: '', tips: '', extraPay: '',
     offers: '', deliveries: '', gasPrice: '', vehicleId: '',
   });
+  const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
 
   useEffect(() => {
     if (session) {
@@ -96,6 +98,37 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
 
   type FormKey = keyof typeof form;
 
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const years = Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i));
+  const hours12 = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+  const periods = ['AM', 'PM'];
+
+  const daysInMonth = (month: number, year: number) => new Date(year, month + 1, 0).getDate();
+  const days = (month: number, year: number) =>
+    Array.from({ length: daysInMonth(month, year) }, (_, i) => String(i + 1).padStart(2, '0'));
+
+  const parseDate = (d: string) => {
+    const date = new Date(d + 'T00:00:00');
+    return { mIndex: date.getMonth(), dIndex: date.getDate() - 1, yIndex: years.indexOf(String(date.getFullYear())) };
+  };
+  const buildDate = (mIndex: number, dIndex: number, yIndex: number) => {
+    const y = parseInt(years[yIndex]);
+    const m = mIndex + 1;
+    const d = Math.min(dIndex + 1, daysInMonth(mIndex, y));
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  };
+  const parseTime12 = (t: string) => {
+    const h24 = parseInt(t.split(':')[0]);
+    const m = parseInt(t.split(':')[1]);
+    return { hIndex: h24 % 12, mIndex: m, periodIndex: h24 >= 12 ? 1 : 0 };
+  };
+  const buildTime24 = (hIndex: number, mIndex: number, periodIndex: number) => {
+    const h12 = parseInt(hours12[hIndex]);
+    const h24 = periodIndex === 0 ? (h12 === 12 ? 0 : h12) : (h12 === 12 ? 12 : h12 + 12);
+    return `${String(h24).padStart(2, '0')}:${minutes[mIndex]}`;
+  };
+
   const Row = ({
     label, value, editKey, keyboard, valueStyle,
   }: {
@@ -144,15 +177,49 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       {/* Date & Time */}
       <View style={s.card}>
         <Text style={s.cardTitle}>Date & Time</Text>
-        <Row label="Date"
-          value={new Date(session.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-          editKey="date" keyboard="default" />
-        <Row label="Start"
-          value={new Date(session.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-          editKey="startTime" keyboard="default" />
-        <Row label="End"
-          value={new Date(session.endTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-          editKey="endTime" keyboard="default" />
+        {/* Date */}
+        <View style={s.detailRow}>
+          <Text style={s.detailLabel}>Date</Text>
+          {editing ? (
+            <TouchableOpacity onPress={() => setActivePicker('date')}>
+              <Text style={[s.detailValue, { color: colors.primary }]}>
+                {new Date(form.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={s.detailValue}>
+              {new Date(session.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+            </Text>
+          )}
+        </View>
+
+        {/* Start */}
+        <View style={s.detailRow}>
+          <Text style={s.detailLabel}>Start</Text>
+          {editing ? (
+            <TouchableOpacity onPress={() => setActivePicker('start')}>
+              <Text style={[s.detailValue, { color: colors.primary }]}>{form.startTime}</Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={s.detailValue}>
+              {new Date(session.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </Text>
+          )}
+        </View>
+
+        {/* End */}
+        <View style={s.detailRow}>
+          <Text style={s.detailLabel}>End</Text>
+          {editing ? (
+            <TouchableOpacity onPress={() => setActivePicker('end')}>
+              <Text style={[s.detailValue, { color: colors.primary }]}>{form.endTime}</Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={s.detailValue}>
+              {new Date(session.endTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </Text>
+          )}
+        </View>
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>Duration</Text>
           <Text style={s.detailValue}>{durationH}h {durationM}m</Text>
@@ -235,6 +302,48 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           <Text style={s.deleteBtnText}>Delete Session</Text>
         </TouchableOpacity>
       )}
+
+      <WheelPicker
+        visible={activePicker === 'date'}
+        title="Date"
+        columns={[
+          { items: months, selectedIndex: parseDate(form.date).mIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, date: buildDate(i, parseDate(f.date).dIndex, parseDate(f.date).yIndex) })) },
+          { items: days(parseDate(form.date).mIndex, parseInt(years[parseDate(form.date).yIndex])), selectedIndex: parseDate(form.date).dIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, date: buildDate(parseDate(f.date).mIndex, i, parseDate(f.date).yIndex) })) },
+          { items: years, selectedIndex: Math.max(0, parseDate(form.date).yIndex),
+            onSelect: (i) => setForm((f) => ({ ...f, date: buildDate(parseDate(f.date).mIndex, parseDate(f.date).dIndex, i) })) },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
+
+      <WheelPicker
+        visible={activePicker === 'start'}
+        title="Start Time"
+        columns={[
+          { items: hours12, selectedIndex: parseTime12(form.startTime).hIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, startTime: buildTime24(i, parseTime12(f.startTime).mIndex, parseTime12(f.startTime).periodIndex) })) },
+          { items: minutes, selectedIndex: parseTime12(form.startTime).mIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, startTime: buildTime24(parseTime12(f.startTime).hIndex, i, parseTime12(f.startTime).periodIndex) })) },
+          { items: periods, selectedIndex: parseTime12(form.startTime).periodIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, startTime: buildTime24(parseTime12(f.startTime).hIndex, parseTime12(f.startTime).mIndex, i) })) },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
+
+      <WheelPicker
+        visible={activePicker === 'end'}
+        title="End Time"
+        columns={[
+          { items: hours12, selectedIndex: parseTime12(form.endTime).hIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, endTime: buildTime24(i, parseTime12(f.endTime).mIndex, parseTime12(f.endTime).periodIndex) })) },
+          { items: minutes, selectedIndex: parseTime12(form.endTime).mIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, endTime: buildTime24(parseTime12(f.endTime).hIndex, i, parseTime12(f.endTime).periodIndex) })) },
+          { items: periods, selectedIndex: parseTime12(form.endTime).periodIndex,
+            onSelect: (i) => setForm((f) => ({ ...f, endTime: buildTime24(parseTime12(f.endTime).hIndex, parseTime12(f.endTime).mIndex, i) })) },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
 
       {/* Vehicle picker modal */}
       <Modal visible={showVehiclePicker} transparent animationType="slide">

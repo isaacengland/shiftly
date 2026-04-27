@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,6 +10,7 @@ import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import type { SessionLog } from '../types/session';
 import { useSettingsStore } from '../store/settingsStore';
+import WheelPicker from '../components/WheelPicker';
 
 type NavProp = NativeStackNavigationProp<LogStackParamList, 'LogForm'>;
 
@@ -60,27 +61,80 @@ export default function LogFormScreen() {
 
   const selectedVehicle = vehicles.find((v) => v.id === form.vehicleId);
 
+  const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const years = Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i));
+
+  const daysInMonth = (month: number, year: number) =>
+    new Date(year, month + 1, 0).getDate();
+
+  const days = (month: number, year: number) =>
+    Array.from({ length: daysInMonth(month, year) }, (_, i) => String(i + 1).padStart(2, '0'));
+
+  const parseDate = (d: string) => {
+    const date = new Date(d + 'T00:00:00');
+    return {
+      mIndex: date.getMonth(),
+      dIndex: date.getDate() - 1,
+      yIndex: years.indexOf(String(date.getFullYear())),
+    };
+  };
+
+  const buildDate = (mIndex: number, dIndex: number, yIndex: number) => {
+    const y = parseInt(years[yIndex]);
+    const m = mIndex + 1;
+    const maxD = daysInMonth(mIndex, y);
+    const d = Math.min(dIndex + 1, maxD);
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  };
+
+  const hours12 = ['12', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+  const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+  const periods = ['AM', 'PM'];
+
+  const parseTime12 = (t: string) => {
+    const h24 = parseInt(t.split(':')[0]);
+    const m = parseInt(t.split(':')[1]);
+    return {
+      hIndex: h24 % 12,       // 0→'12', 1→'1', ..., 11→'11'
+      mIndex: m,
+      periodIndex: h24 >= 12 ? 1 : 0,
+    };
+  };
+
+  const buildTime24 = (hIndex: number, mIndex: number, periodIndex: number) => {
+    const h12 = parseInt(hours12[hIndex]);
+    const h24 = periodIndex === 0
+      ? (h12 === 12 ? 0 : h12)
+      : (h12 === 12 ? 12 : h12 + 12);
+    return `${String(h24).padStart(2, '0')}:${minutes[mIndex]}`;
+  };
+
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {/* Date */}
       <View style={s.fieldCard}>
         <Text style={s.label}>Date</Text>
-        <TextInput style={s.input} value={form.date} onChangeText={(v) => upd('date', v)}
-          placeholderTextColor={colors.mutedForeground} />
+        <TouchableOpacity style={s.input} onPress={() => setActivePicker('date')}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
+            {new Date(form.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Start / End time */}
-      <View style={s.row2}>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Start Time</Text>
-          <TextInput style={s.input} value={form.startTime} onChangeText={(v) => upd('startTime', v)}
-            placeholderTextColor={colors.mutedForeground} />
-        </View>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>End Time</Text>
-          <TextInput style={s.input} value={form.endTime} onChangeText={(v) => upd('endTime', v)}
-            placeholderTextColor={colors.mutedForeground} />
-        </View>
+      <View style={[s.fieldCard, s.flex1]}>
+        <Text style={s.label}>Start Time</Text>
+        <TouchableOpacity style={s.input} onPress={() => setActivePicker('start')}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.startTime}</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={[s.fieldCard, s.flex1]}>
+        <Text style={s.label}>End Time</Text>
+        <TouchableOpacity style={s.input} onPress={() => setActivePicker('end')}>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.endTime}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Miles */}
@@ -173,6 +227,57 @@ export default function LogFormScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+      
+      <WheelPicker
+        visible={activePicker === 'date'}
+        title="Date"
+        columns={[
+          {
+            items: months,
+            selectedIndex: parseDate(form.date).mIndex,
+            onSelect: (i) => upd('date', buildDate(i, parseDate(form.date).dIndex, parseDate(form.date).yIndex)),
+          },
+          {
+            items: days(parseDate(form.date).mIndex, parseInt(years[parseDate(form.date).yIndex])),
+            selectedIndex: parseDate(form.date).dIndex,
+            onSelect: (i) => upd('date', buildDate(parseDate(form.date).mIndex, i, parseDate(form.date).yIndex)),
+          },
+          {
+            items: years,
+            selectedIndex: parseDate(form.date).yIndex,
+            onSelect: (i) => upd('date', buildDate(parseDate(form.date).mIndex, parseDate(form.date).dIndex, i)),
+          },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
+
+      <WheelPicker
+        visible={activePicker === 'start'}
+        title="Start Time"
+        columns={[
+          { items: hours12, selectedIndex: parseTime12(form.startTime).hIndex,
+            onSelect: (i) => upd('startTime', buildTime24(i, parseTime12(form.startTime).mIndex, parseTime12(form.startTime).periodIndex)) },
+          { items: minutes, selectedIndex: parseTime12(form.startTime).mIndex,
+            onSelect: (i) => upd('startTime', buildTime24(parseTime12(form.startTime).hIndex, i, parseTime12(form.startTime).periodIndex)) },
+          { items: periods, selectedIndex: parseTime12(form.startTime).periodIndex,
+            onSelect: (i) => upd('startTime', buildTime24(parseTime12(form.startTime).hIndex, parseTime12(form.startTime).mIndex, i)) },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
+
+      <WheelPicker
+        visible={activePicker === 'end'}
+        title="End Time"
+        columns={[
+          { items: hours12, selectedIndex: parseTime12(form.endTime).hIndex,
+            onSelect: (i) => upd('endTime', buildTime24(i, parseTime12(form.endTime).mIndex, parseTime12(form.endTime).periodIndex)) },
+          { items: minutes, selectedIndex: parseTime12(form.endTime).mIndex,
+            onSelect: (i) => upd('endTime', buildTime24(parseTime12(form.endTime).hIndex, i, parseTime12(form.endTime).periodIndex)) },
+          { items: periods, selectedIndex: parseTime12(form.endTime).periodIndex,
+            onSelect: (i) => upd('endTime', buildTime24(parseTime12(form.endTime).hIndex, parseTime12(form.endTime).mIndex, i)) },
+        ]}
+        onDone={() => setActivePicker(null)}
+      />
     </ScrollView>
   );
 }
