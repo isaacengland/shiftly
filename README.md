@@ -60,6 +60,20 @@ git push
 
 Open the dev client on your iPhone, go to the **Updates** tab, and load the latest update.
 
+### Commit Conventions
+`<type>: <short description>`
+
+Types:
+```
+feat:     new feature
+fix:      bug fix
+refactor: code change with no behavior change
+chore:    tooling, config, dependencies
+docs:     documentation only
+style:    formatting, copy changes
+ci:       CI/CD changes
+```
+
 ### When you need a new build
 
 A new `eas build` is only required when you add a package with native code (e.g. a new Expo SDK module). Pure JS/TS changes are always OTA.
