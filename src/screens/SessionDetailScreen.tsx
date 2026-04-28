@@ -165,7 +165,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
             </TouchableOpacity>
           ) : (
             <Text style={s.detailValue}>
-              {new Date(session.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              {new Date(session.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
             </Text>
           )}
         </View>
