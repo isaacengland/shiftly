@@ -129,6 +129,11 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
     return `${String(h24).padStart(2, '0')}:${minutes[mIndex]}`;
   };
 
+  const displayTime12 = (t: string): string => {
+    const { hIndex, mIndex, periodIndex } = parseTime12(t);
+    return `${hours12[hIndex]}:${minutes[mIndex]} ${periods[periodIndex]}`;
+  };
+
   const Row = ({
     label, value, editKey, keyboard, valueStyle,
   }: {
@@ -198,7 +203,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           <Text style={s.detailLabel}>Start</Text>
           {editing ? (
             <TouchableOpacity onPress={() => setActivePicker('start')}>
-              <Text style={[s.detailValue, { color: colors.primary }]}>{form.startTime}</Text>
+              <Text style={[s.detailValue, { color: colors.primary }]}>{displayTime12(form.startTime)}</Text>
             </TouchableOpacity>
           ) : (
             <Text style={s.detailValue}>
@@ -212,7 +217,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           <Text style={s.detailLabel}>End</Text>
           {editing ? (
             <TouchableOpacity onPress={() => setActivePicker('end')}>
-              <Text style={[s.detailValue, { color: colors.primary }]}>{form.endTime}</Text>
+              <Text style={[s.detailValue, { color: colors.primary }]}>{displayTime12(form.endTime)}</Text>
             </TouchableOpacity>
           ) : (
             <Text style={s.detailValue}>

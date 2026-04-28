@@ -111,6 +111,11 @@ export default function LogFormScreen() {
     return `${String(h24).padStart(2, '0')}:${minutes[mIndex]}`;
   };
 
+  const displayTime12 = (t: string): string => {
+    const { hIndex, mIndex, periodIndex } = parseTime12(t);
+    return `${hours12[hIndex]}:${minutes[mIndex]} ${periods[periodIndex]}`;
+  };
+
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {/* Date */}
@@ -127,13 +132,13 @@ export default function LogFormScreen() {
       <View style={[s.fieldCard, s.flex1]}>
         <Text style={s.label}>Start Time</Text>
         <TouchableOpacity style={s.input} onPress={() => setActivePicker('start')}>
-          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.startTime}</Text>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{displayTime12(form.startTime)}</Text>
         </TouchableOpacity>
       </View>
       <View style={[s.fieldCard, s.flex1]}>
         <Text style={s.label}>End Time</Text>
         <TouchableOpacity style={s.input} onPress={() => setActivePicker('end')}>
-          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{form.endTime}</Text>
+          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>{displayTime12(form.endTime)}</Text>
         </TouchableOpacity>
       </View>
 
