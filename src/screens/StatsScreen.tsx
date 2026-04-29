@@ -7,8 +7,12 @@ import { useSessionStore } from '../store/sessionStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { SessionLog } from '../types/session';
-import StatCard from '../components/StatCard';
+import StatCard, { TOOLTIPS } from '../components/StatCard';
 import ToggleRow from '../components/ToggleRow';
+import WheelPicker from '../components/WheelPicker';
+import {
+  MONTHS, daysForMonth, parseDate, buildDate,
+} from '../utils/time';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
@@ -51,6 +55,10 @@ export default function StatsScreen() {
   const [tempGoal, setTempGoal] = useState(hourlyGoal);
   const [tempCustom, setTempCustom] = useState(customRange);
   const [tooltip, setTooltip] = useState<{ title: string; body: string } | null>(null);
+  const [activeCustomPicker, setActiveCustomPicker] = useState<'start' | 'end' | null>(null);
+
+  const years = Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i));
+  const today = new Date().toISOString().split('T')[0];
 
   useEffect(() => { loadSessions(); loadSettings(); }, []);
 
@@ -108,6 +116,28 @@ export default function StatsScreen() {
     if (dateFilter === 'custom' && customRange.start && customRange.end)
       return `${customRange.start} – ${customRange.end}`;
     return 'All Time';
+  };
+
+  const formatDate = (iso: string) =>
+    new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  const [dateFilterAnim, setDateFilterAnim] = useState<'fade' | 'none'>('fade');
+
+  // Close the date filter modal first, then open the wheel picker.
+  // onDone reopens the date filter so the user can apply or pick the other date.
+  const openCustomPicker = (which: 'start' | 'end') => {
+    setDateFilterAnim('none');
+    setShowDateFilter(false);
+    setActiveCustomPicker(which);
+  };
+
+  const handleCustomPickerDone = () => {
+    setDateFilterAnim('none');
+    setActiveCustomPicker(null);
+  };
+
+  const handleCustomPickerDismiss = () => {
+    setShowDateFilter(true);
   };
 
   return (
@@ -248,7 +278,7 @@ export default function StatsScreen() {
       </Modal>
 
       {/* Date filter modal */}
-      <Modal visible={showDateFilter} transparent animationType="fade">
+      <Modal visible={showDateFilter} transparent animationType={dateFilterAnim} onShow={() => setDateFilterAnim('fade')}>
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowDateFilter(false)}>
           <View style={s.modalCard} onStartShouldSetResponder={() => true}>
             <View style={s.modalHeader}>
@@ -279,16 +309,22 @@ export default function StatsScreen() {
             {dateFilter === 'custom' && (
               <View style={s.customBox}>
                 <Text style={s.customLabel}>Start Date</Text>
-                <TextInput style={s.customInput} value={tempCustom.start}
-                  onChangeText={(v) => setTempCustom((c) => ({ ...c, start: v }))}
-                  placeholder="YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} />
+                <TouchableOpacity style={s.customDateBtn} onPress={() => openCustomPicker('start')}>
+                  <Text style={{ color: tempCustom.start ? colors.foreground : colors.mutedForeground, fontSize: typography.size.sm }}>
+                    {tempCustom.start ? formatDate(tempCustom.start) : 'Select start date'}
+                  </Text>
+                </TouchableOpacity>
                 <Text style={s.customLabel}>End Date</Text>
-                <TextInput style={s.customInput} value={tempCustom.end}
-                  onChangeText={(v) => setTempCustom((c) => ({ ...c, end: v }))}
-                  placeholder="YYYY-MM-DD" placeholderTextColor={colors.mutedForeground} />
-                <TouchableOpacity style={s.doneBtn}
+                <TouchableOpacity style={s.customDateBtn} onPress={() => openCustomPicker('end')}>
+                  <Text style={{ color: tempCustom.end ? colors.foreground : colors.mutedForeground, fontSize: typography.size.sm }}>
+                    {tempCustom.end ? formatDate(tempCustom.end) : 'Select end date'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[s.doneBtn, (!tempCustom.start || !tempCustom.end) && { opacity: 0.5 }]}
                   onPress={() => { setCustomRange(tempCustom); setShowDateFilter(false); }}
-                  disabled={!tempCustom.start || !tempCustom.end}>
+                  disabled={!tempCustom.start || !tempCustom.end}
+                >
                   <Text style={s.doneBtnText}>Apply Range</Text>
                 </TouchableOpacity>
               </View>
@@ -296,6 +332,37 @@ export default function StatsScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* Custom range date pickers — no modal stacking, date filter closes before these open */}
+      <WheelPicker
+        visible={activeCustomPicker === 'start'}
+        title="Start Date"
+        columns={[
+          { items: MONTHS, selectedIndex: parseDate(tempCustom.start || today, years).mIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(i, parseDate(c.start || today, years).dIndex, parseDate(c.start || today, years).yIndex, years) })) },
+          { items: daysForMonth(parseDate(tempCustom.start || today, years).mIndex, parseInt(years[parseDate(tempCustom.start || today, years).yIndex])), selectedIndex: parseDate(tempCustom.start || today, years).dIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(parseDate(c.start || today, years).mIndex, i, parseDate(c.start || today, years).yIndex, years) })) },
+          { items: years, selectedIndex: parseDate(tempCustom.start || today, years).yIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(parseDate(c.start || today, years).mIndex, parseDate(c.start || today, years).dIndex, i, years) })) },
+        ]}
+        onDone={handleCustomPickerDone}
+        onDismiss={handleCustomPickerDismiss}
+      />
+
+      <WheelPicker
+        visible={activeCustomPicker === 'end'}
+        title="End Date"
+        columns={[
+          { items: MONTHS, selectedIndex: parseDate(tempCustom.end || today, years).mIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(i, parseDate(c.end || today, years).dIndex, parseDate(c.end || today, years).yIndex, years) })) },
+          { items: daysForMonth(parseDate(tempCustom.end || today, years).mIndex, parseInt(years[parseDate(tempCustom.end || today, years).yIndex])), selectedIndex: parseDate(tempCustom.end || today, years).dIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(parseDate(c.end || today, years).mIndex, i, parseDate(c.end || today, years).yIndex, years) })) },
+          { items: years, selectedIndex: parseDate(tempCustom.end || today, years).yIndex,
+            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(parseDate(c.end || today, years).mIndex, parseDate(c.end || today, years).dIndex, i, years) })) },
+        ]}
+        onDone={handleCustomPickerDone}
+        onDismiss={handleCustomPickerDismiss}
+      />
     </ScrollView>
   );
 }
@@ -363,9 +430,9 @@ const s = StyleSheet.create({
   dateOptionText: { color: colors.mutedForeground, fontSize: typography.size.sm },
   customBox: { backgroundColor: colors.inputBackground, borderRadius: radius.md, padding: spacing.sm, gap: spacing.xs },
   customLabel: { fontSize: typography.size.xs, color: colors.mutedForeground },
-  customInput: {
-    backgroundColor: colors.surface, color: colors.foreground,
+  customDateBtn: {
+    backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm, paddingVertical: 6, fontSize: typography.size.sm,
+    paddingHorizontal: spacing.sm, paddingVertical: 10,
   },
 });

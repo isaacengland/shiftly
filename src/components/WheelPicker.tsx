@@ -12,11 +12,12 @@ interface Props {
   title: string;
   columns: { items: string[]; selectedIndex: number; onSelect: (i: number) => void }[];
   onDone: () => void;
+  onDismiss?: () => void;
 }
 
-export default function WheelPicker({ visible, title, columns, onDone }: Props) {
+export default function WheelPicker({ visible, title, columns, onDone, onDismiss }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal visible={visible} transparent animationType="slide" onDismiss={onDismiss}>
       <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={onDone}>
         <View style={s.sheet}>
           <View style={s.header}>
