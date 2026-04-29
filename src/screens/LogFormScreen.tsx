@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet
 } from 'react-native';
+import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useDashStore } from '../store/dashStore';
@@ -168,28 +169,13 @@ export default function LogFormScreen() {
         <Text style={s.cancelBtnText}>Cancel</Text>
       </TouchableOpacity>
 
-      {/* Vehicle picker bottom sheet */}
-      <Modal visible={showVehiclePicker} transparent animationType="slide">
-        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowVehiclePicker(false)}>
-          <View style={s.modalSheet}>
-            <Text style={s.modalTitle}>Select Vehicle</Text>
-            {vehicles.length === 0 ? (
-              <Text style={s.modalEmpty}>No vehicles — add one in Profile</Text>
-            ) : (
-              vehicles.map((v) => (
-                <TouchableOpacity
-                  key={v.id}
-                  style={[s.modalOption, form.vehicleId === v.id && { backgroundColor: colors.primary }]}
-                  onPress={() => { setForm((f) => ({ ...f, vehicleId: v.id })); setShowVehiclePicker(false); }}
-                >
-                  <Text style={s.modalOptionName}>{v.name}</Text>
-                  <Text style={s.modalOptionMpg}>{v.mpg} MPG</Text>
-                </TouchableOpacity>
-              ))
-            )}
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <VehiclePickerSheet
+        visible={showVehiclePicker}
+        vehicles={vehicles}
+        selectedId={form.vehicleId}
+        onSelect={(id) => upd('vehicleId', id)}
+        onClose={() => setShowVehiclePicker(false)}
+      />
 
       <WheelPicker
         visible={activePicker === 'date'}
@@ -270,21 +256,4 @@ const s = StyleSheet.create({
     paddingVertical: spacing.sm, alignItems: 'center',
   },
   cancelBtnText: { color: colors.mutedForeground, fontSize: typography.size.sm },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
-    padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing['2xl'],
-  },
-  modalTitle: {
-    color: colors.foreground, fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold, marginBottom: spacing.xs,
-  },
-  modalEmpty: { color: colors.mutedForeground, fontSize: typography.size.sm },
-  modalOption: {
-    backgroundColor: colors.inputBackground, borderRadius: radius.md, padding: spacing.md,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-  },
-  modalOptionName: { color: colors.foreground, fontSize: typography.size.sm },
-  modalOptionMpg: { color: colors.mutedForeground, fontSize: typography.size.xs },
 });

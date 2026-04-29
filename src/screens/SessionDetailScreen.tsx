@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Alert,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
 } from 'react-native';
+import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
@@ -323,24 +324,13 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
         onDone={() => setActivePicker(null)}
       />
 
-      {/* Vehicle picker modal */}
-      <Modal visible={showVehiclePicker} transparent animationType="slide">
-        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowVehiclePicker(false)}>
-          <View style={s.modalSheet}>
-            <Text style={s.modalTitle}>Select Vehicle</Text>
-            {vehicles.map((v) => (
-              <TouchableOpacity
-                key={v.id}
-                style={[s.modalOption, form.vehicleId === v.id && { backgroundColor: colors.primary }]}
-                onPress={() => { setForm((f) => ({ ...f, vehicleId: v.id })); setShowVehiclePicker(false); }}
-              >
-                <Text style={s.modalOptionName}>{v.name}</Text>
-                <Text style={s.modalOptionMpg}>{v.mpg} MPG</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <VehiclePickerSheet
+        visible={showVehiclePicker}
+        vehicles={vehicles}
+        selectedId={form.vehicleId}
+        onSelect={(id) => setForm((f) => ({ ...f, vehicleId: id }))}
+        onClose={() => setShowVehiclePicker(false)}
+      />
     </ScrollView>
   );
 }
@@ -391,20 +381,4 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.sm, paddingVertical: 4,
     fontSize: typography.size.sm, width: 120, textAlign: 'right',
   },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
-    padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing['2xl'],
-  },
-  modalTitle: {
-    color: colors.foreground, fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold, marginBottom: spacing.xs,
-  },
-  modalOption: {
-    backgroundColor: colors.inputBackground, borderRadius: radius.md, padding: spacing.md,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-  },
-  modalOptionName: { color: colors.foreground, fontSize: typography.size.sm },
-  modalOptionMpg: { color: colors.mutedForeground, fontSize: typography.size.xs },
 });
