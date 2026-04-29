@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react-native';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { Vehicle } from '../types/session';
+import FieldCard from '../components/FieldCard';
 
 export default function VehiclesScreen() {
   const { vehicles, load, addVehicle, updateVehicle, deleteVehicle } = useSessionStore();
@@ -31,8 +32,7 @@ export default function VehiclesScreen() {
     return (
       <View style={s.root}>
         <View style={s.formContent}>
-          <View style={s.fieldCard}>
-            <Text style={s.label}>Vehicle Name</Text>
+          <FieldCard label="Vehicle Name">
             <TextInput
               style={s.input}
               value={form.name}
@@ -41,9 +41,8 @@ export default function VehiclesScreen() {
               placeholderTextColor={colors.mutedForeground}
               autoFocus
             />
-          </View>
-          <View style={s.fieldCard}>
-            <Text style={s.label}>MPG</Text>
+          </FieldCard>
+          <FieldCard label="MPG">
             <TextInput
               style={s.input}
               value={form.mpg}
@@ -52,7 +51,7 @@ export default function VehiclesScreen() {
               placeholder="e.g. 28.5"
               placeholderTextColor={colors.mutedForeground}
             />
-          </View>
+          </FieldCard>
           <TouchableOpacity
             style={[s.saveBtn, (!form.name || !form.mpg) && { opacity: 0.5 }]}
             onPress={handleSave}
@@ -93,7 +92,6 @@ export default function VehiclesScreen() {
         )}
       </ScrollView>
 
-      {/* FAB — only show when there are existing vehicles */}
       {vehicles.length > 0 && (
         <TouchableOpacity style={s.fab} onPress={openAdd}>
           <Plus size={24} color={colors.primaryForeground} />
@@ -107,8 +105,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   formContent: { padding: spacing.md, gap: spacing.sm },
   listContent: { padding: spacing.md, gap: spacing.sm },
-  fieldCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm },
-  label: { fontSize: typography.size.xs, color: colors.mutedForeground, marginBottom: 6 },
   input: {
     backgroundColor: colors.inputBackground, color: colors.foreground,
     borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,

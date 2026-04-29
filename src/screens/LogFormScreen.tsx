@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
 } from 'react-native';
-import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useDashStore } from '../store/dashStore';
@@ -12,6 +11,8 @@ import type { LogStackParamList } from '../types/navigation';
 import type { SessionLog } from '../types/session';
 import { useSettingsStore } from '../store/settingsStore';
 import WheelPicker from '../components/WheelPicker';
+import VehiclePickerSheet from '../components/VehiclePickerSheet';
+import FieldCard from '../components/FieldCard';
 import {
   MONTHS, HOURS_12, MINUTES, PERIODS,
   daysForMonth, parseDate, buildDate,
@@ -74,90 +75,81 @@ export default function LogFormScreen() {
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       {/* Date */}
-      <View style={s.fieldCard}>
-        <Text style={s.label}>Date</Text>
+      <FieldCard label="Date">
         <TouchableOpacity style={s.input} onPress={() => setActivePicker('date')}>
           <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
             {new Date(form.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
           </Text>
         </TouchableOpacity>
-      </View>
+      </FieldCard>
 
       {/* Start / End time */}
-      <View style={[s.fieldCard, s.flex1]}>
-        <Text style={s.label}>Start Time</Text>
-        <TouchableOpacity style={s.input} onPress={() => setActivePicker('start')}>
-          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
-            {displayTime12(form.startTime)}
-          </Text>
-        </TouchableOpacity>
-      </View>
-      <View style={[s.fieldCard, s.flex1]}>
-        <Text style={s.label}>End Time</Text>
-        <TouchableOpacity style={s.input} onPress={() => setActivePicker('end')}>
-          <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
-            {displayTime12(form.endTime)}
-          </Text>
-        </TouchableOpacity>
+      <View style={s.row2}>
+        <FieldCard label="Start Time" style={s.flex1}>
+          <TouchableOpacity style={s.input} onPress={() => setActivePicker('start')}>
+            <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
+              {displayTime12(form.startTime)}
+            </Text>
+          </TouchableOpacity>
+        </FieldCard>
+        <FieldCard label="End Time" style={s.flex1}>
+          <TouchableOpacity style={s.input} onPress={() => setActivePicker('end')}>
+            <Text style={{ color: colors.foreground, fontSize: typography.size.sm }}>
+              {displayTime12(form.endTime)}
+            </Text>
+          </TouchableOpacity>
+        </FieldCard>
       </View>
 
       {/* Miles */}
-      <View style={s.fieldCard}>
-        <Text style={s.label}>Miles Driven</Text>
+      <FieldCard label="Miles Driven">
         <TextInput style={s.input} value={form.miles} onChangeText={(v) => upd('miles', v)}
           keyboardType="decimal-pad" placeholderTextColor={colors.mutedForeground} />
-      </View>
+      </FieldCard>
 
       {/* Base pay / Tips */}
       <View style={s.row2}>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Base Pay</Text>
+        <FieldCard label="Base Pay" style={s.flex1}>
           <TextInput style={s.input} value={form.basePay} onChangeText={(v) => upd('basePay', v)}
             keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.mutedForeground} />
-        </View>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Tips</Text>
+        </FieldCard>
+        <FieldCard label="Tips" style={s.flex1}>
           <TextInput style={s.input} value={form.tips} onChangeText={(v) => upd('tips', v)}
             keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.mutedForeground} />
-        </View>
+        </FieldCard>
       </View>
 
       {/* Extra pay */}
-      <View style={s.fieldCard}>
-        <Text style={s.label}>Extra Delivery Pay</Text>
+      <FieldCard label="Extra Delivery Pay">
         <TextInput style={s.input} value={form.extraPay} onChangeText={(v) => upd('extraPay', v)}
           keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.mutedForeground} />
-      </View>
+      </FieldCard>
 
       {/* Offers / Deliveries */}
       <View style={s.row2}>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Offers</Text>
+        <FieldCard label="Offers" style={s.flex1}>
           <TextInput style={s.input} value={form.offers} onChangeText={(v) => upd('offers', v)}
             keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.mutedForeground} />
-        </View>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Deliveries</Text>
+        </FieldCard>
+        <FieldCard label="Deliveries" style={s.flex1}>
           <TextInput style={s.input} value={form.deliveries} onChangeText={(v) => upd('deliveries', v)}
             keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.mutedForeground} />
-        </View>
+        </FieldCard>
       </View>
 
       {/* Gas price / Vehicle */}
       <View style={s.row2}>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Gas Price</Text>
+        <FieldCard label="Gas Price" style={s.flex1}>
           <TextInput style={s.input} value={form.gasPrice} onChangeText={(v) => upd('gasPrice', v)}
             keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.mutedForeground} />
-        </View>
-        <View style={[s.fieldCard, s.flex1]}>
-          <Text style={s.label}>Vehicle</Text>
+        </FieldCard>
+        <FieldCard label="Vehicle" style={s.flex1}>
           <TouchableOpacity onPress={() => setShowVehiclePicker(true)}>
             <Text style={[s.input, { paddingVertical: 10 }, !form.vehicleId && { color: colors.mutedForeground }]}>
               {selectedVehicle ? selectedVehicle.name : 'Select...'}
             </Text>
           </TouchableOpacity>
-        </View>
+        </FieldCard>
       </View>
 
       <TouchableOpacity style={s.saveBtn} onPress={handleSave}>
@@ -236,8 +228,6 @@ const s = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.sm, paddingBottom: spacing['2xl'] },
   row2: { flexDirection: 'row', gap: spacing.sm },
   flex1: { flex: 1 },
-  fieldCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm },
-  label: { fontSize: typography.size.xs, color: colors.mutedForeground, marginBottom: 6 },
   input: {
     backgroundColor: colors.inputBackground, color: colors.foreground,
     borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
