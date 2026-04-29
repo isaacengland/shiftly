@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal,
 } from 'react-native';
-import { Pencil, Settings, SlidersHorizontal, Info, X } from 'lucide-react-native';
+import { Pencil, Settings, SlidersHorizontal, X } from 'lucide-react-native';
 import { useSessionStore } from '../store/sessionStore';
 import { useSettingsStore } from '../store/settingsStore';
-import type { StatVisibility } from '../store/settingsStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { SessionLog } from '../types/session';
+import StatCard from '../components/StatCard';
+import ToggleRow from '../components/ToggleRow';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
@@ -36,57 +37,6 @@ function heatText(value: number, goal: number): string {
   const r = value / goal;
   return r >= 0.75 && r < 1.3 ? '#111111' : '#ffffff';
 }
-
-const TOOLTIPS: Record<string, { title: string; body: string }> = {
-  grossEarnings: {
-    title: 'Gross Earnings',
-    body: 'Total of base pay + tips + extra delivery pay across all sessions in the selected period. Does not account for fuel or other costs.',
-  },
-  profit: {
-    title: 'Profit',
-    body: 'Gross earnings minus estimated fuel cost. Fuel cost per session is calculated as (miles ÷ vehicle MPG) × gas price.',
-  },
-  fuelCost: {
-    title: 'Fuel Cost',
-    body: 'Estimated fuel spent across sessions, calculated as (miles ÷ vehicle MPG) × gas price. Requires a vehicle with MPG and a gas price to be set on each session.',
-  },
-  totalDeliveries: {
-    title: 'Total Deliveries',
-    body: 'Sum of all completed deliveries across sessions in the selected period.',
-  },
-  avgHourlyGross: {
-    title: 'Avg Hourly Gross',
-    body: 'Total gross earnings divided by total dash time in hours. This is a weighted average — longer sessions have proportionally more influence than short ones.',
-  },
-  avgHourlyProfit: {
-    title: 'Avg Hourly Profit',
-    body: 'Total profit (gross minus fuel cost) divided by total dash time in hours. A weighted average across all sessions.',
-  },
-  totalMiles: {
-    title: 'Total Miles',
-    body: 'Sum of all miles driven across sessions in the selected period.',
-  },
-  mileageDeduction: {
-    title: 'Mileage Deduction',
-    body: 'Total miles × the IRS standard mileage rate of $0.725/mile. This is the amount you may be able to deduct from taxable self-employment income. Consult a tax professional for your situation.',
-  },
-  totalOffers: {
-    title: 'Total Offers',
-    body: 'Sum of all delivery offers received across sessions. Compare with Total Deliveries to see your acceptance rate.',
-  },
-  avgNetEarningsPerMile: {
-    title: 'Avg Net / Mile',
-    body: 'Total profit divided by total miles driven. Shows how efficiently you\'re converting miles into earnings after accounting for fuel cost.',
-  },
-  avgEarningsPerDelivery: {
-    title: 'Avg / Delivery',
-    body: 'Total gross earnings divided by total deliveries completed. Shows your average payout per delivery across all sessions.',
-  },
-  totalSessions: {
-    title: 'Total Sessions',
-    body: 'Number of dash sessions logged in the selected period.',
-  },
-};
 
 export default function StatsScreen() {
   const { sessions, vehicles, load: loadSessions } = useSessionStore();
@@ -160,32 +110,6 @@ export default function StatsScreen() {
     return 'All Time';
   };
 
-  const StatCard = ({ label, value, color, tooltipKey }: {
-    label: string; value: string; color?: string; tooltipKey: keyof typeof TOOLTIPS;
-  }) => (
-    <View style={s.statCard}>
-      <View style={s.statCardHeader}>
-        <Text style={s.statLabel}>{label}</Text>
-        <TouchableOpacity
-          onPress={() => setTooltip(TOOLTIPS[tooltipKey])}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Info size={13} color={colors.mutedForeground} />
-        </TouchableOpacity>
-      </View>
-      <Text style={[s.statValue, color ? { color } : {}]}>{value}</Text>
-    </View>
-  );
-
-  const ToggleRow = ({ label, k }: { label: string; k: keyof StatVisibility }) => (
-    <TouchableOpacity style={s.toggleRow} onPress={() => toggleStatVisibility(k)}>
-      <Text style={s.toggleLabel}>{label}</Text>
-      <View style={[s.togglePill, { backgroundColor: statVisibility[k] ? colors.primary : colors.muted }]}>
-        <Text style={{ color: '#fff', fontSize: 10 }}>{statVisibility[k] ? 'ON' : 'OFF'}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-
   return (
     <ScrollView style={s.root} contentContainerStyle={s.content}>
       {/* Header row */}
@@ -201,18 +125,18 @@ export default function StatsScreen() {
 
       {/* Stat cards */}
       <View style={s.grid}>
-        {statVisibility.grossEarnings && <StatCard tooltipKey="grossEarnings" label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.profit && <StatCard tooltipKey="profit" label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" />}
-        {statVisibility.fuelCost && <StatCard tooltipKey="fuelCost" label="Fuel Cost" value={`$${totalGas.toFixed(2)}`} color={colors.destructive} />}
-        {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} />}
-        {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" />}
-        {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(2)} />}
-        {statVisibility.mileageDeduction && <StatCard tooltipKey="mileageDeduction" label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} />}
-        {statVisibility.totalOffers && <StatCard tooltipKey="totalOffers" label="Total Offers" value={totalOffers.toString()} />}
-        {statVisibility.avgNetEarningsPerMile && <StatCard tooltipKey="avgNetEarningsPerMile" label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.avgEarningsPerDelivery && <StatCard tooltipKey="avgEarningsPerDelivery" label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} />}
-        {statVisibility.totalSessions && <StatCard tooltipKey="totalSessions" label="Total Sessions" value={filtered.length.toString()} />}
+        {statVisibility.grossEarnings && <StatCard tooltipKey="grossEarnings" label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.profit && <StatCard tooltipKey="profit" label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
+        {statVisibility.fuelCost && <StatCard tooltipKey="fuelCost" label="Fuel Cost" value={`$${totalGas.toFixed(2)}`} color={colors.destructive} onTooltip={setTooltip} />}
+        {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} onTooltip={setTooltip} />}
+        {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
+        {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(2)} onTooltip={setTooltip} />}
+        {statVisibility.mileageDeduction && <StatCard tooltipKey="mileageDeduction" label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} onTooltip={setTooltip} />}
+        {statVisibility.totalOffers && <StatCard tooltipKey="totalOffers" label="Total Offers" value={totalOffers.toString()} onTooltip={setTooltip} />}
+        {statVisibility.avgNetEarningsPerMile && <StatCard tooltipKey="avgNetEarningsPerMile" label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.avgEarningsPerDelivery && <StatCard tooltipKey="avgEarningsPerDelivery" label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.totalSessions && <StatCard tooltipKey="totalSessions" label="Total Sessions" value={filtered.length.toString()} onTooltip={setTooltip} />}
       </View>
 
       {/* Heatmap */}
@@ -303,18 +227,18 @@ export default function StatsScreen() {
               </TouchableOpacity>
             </View>
             <ScrollView>
-              <ToggleRow label="Gross Earnings" k="grossEarnings" />
-              <ToggleRow label="Profit" k="profit" />
-              <ToggleRow label="Fuel Cost" k="fuelCost" />
-              <ToggleRow label="Total Deliveries" k="totalDeliveries" />
-              <ToggleRow label="Avg Hourly Gross" k="avgHourlyGross" />
-              <ToggleRow label="Avg Hourly Profit" k="avgHourlyProfit" />
-              <ToggleRow label="Total Miles" k="totalMiles" />
-              <ToggleRow label="Mileage Deduction" k="mileageDeduction" />
-              <ToggleRow label="Total Offers" k="totalOffers" />
-              <ToggleRow label="Avg Net / Mile" k="avgNetEarningsPerMile" />
-              <ToggleRow label="Avg / Delivery" k="avgEarningsPerDelivery" />
-              <ToggleRow label="Total Sessions" k="totalSessions" />
+              <ToggleRow label="Gross Earnings" value={statVisibility.grossEarnings} onToggle={() => toggleStatVisibility('grossEarnings')} />
+              <ToggleRow label="Profit" value={statVisibility.profit} onToggle={() => toggleStatVisibility('profit')} />
+              <ToggleRow label="Fuel Cost" value={statVisibility.fuelCost} onToggle={() => toggleStatVisibility('fuelCost')} />
+              <ToggleRow label="Total Deliveries" value={statVisibility.totalDeliveries} onToggle={() => toggleStatVisibility('totalDeliveries')} />
+              <ToggleRow label="Avg Hourly Gross" value={statVisibility.avgHourlyGross} onToggle={() => toggleStatVisibility('avgHourlyGross')} />
+              <ToggleRow label="Avg Hourly Profit" value={statVisibility.avgHourlyProfit} onToggle={() => toggleStatVisibility('avgHourlyProfit')} />
+              <ToggleRow label="Total Miles" value={statVisibility.totalMiles} onToggle={() => toggleStatVisibility('totalMiles')} />
+              <ToggleRow label="Mileage Deduction" value={statVisibility.mileageDeduction} onToggle={() => toggleStatVisibility('mileageDeduction')} />
+              <ToggleRow label="Total Offers" value={statVisibility.totalOffers} onToggle={() => toggleStatVisibility('totalOffers')} />
+              <ToggleRow label="Avg Net / Mile" value={statVisibility.avgNetEarningsPerMile} onToggle={() => toggleStatVisibility('avgNetEarningsPerMile')} />
+              <ToggleRow label="Avg / Delivery" value={statVisibility.avgEarningsPerDelivery} onToggle={() => toggleStatVisibility('avgEarningsPerDelivery')} />
+              <ToggleRow label="Total Sessions" value={statVisibility.totalSessions} onToggle={() => toggleStatVisibility('totalSessions')} />
             </ScrollView>
             <TouchableOpacity style={s.doneBtn} onPress={() => setShowSettings(false)}>
               <Text style={s.doneBtnText}>Done</Text>
@@ -388,10 +312,6 @@ const s = StyleSheet.create({
   filterBtnText: { color: colors.mutedForeground, fontSize: typography.size.sm },
   iconBtn: { backgroundColor: colors.surface, borderRadius: radius.md, padding: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  statCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm, width: '47%' },
-  statCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  statLabel: { fontSize: typography.size.xs, color: colors.mutedForeground, flex: 1 },
-  statValue: { fontSize: typography.size.xl, color: colors.foreground, fontWeight: typography.weight.semibold },
   heatmapCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 6 },
   heatmapHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   heatmapTitle: { color: colors.foreground, fontSize: typography.size.base, fontWeight: typography.weight.medium },
@@ -436,13 +356,6 @@ const s = StyleSheet.create({
     paddingVertical: spacing.sm, alignItems: 'center', marginTop: spacing.md,
   },
   doneBtnText: { color: colors.primaryForeground, fontWeight: typography.weight.semibold },
-  toggleRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: colors.inputBackground, borderRadius: radius.md,
-    padding: spacing.sm, marginBottom: 6,
-  },
-  toggleLabel: { color: colors.foreground, fontSize: typography.size.sm },
-  togglePill: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   dateOption: {
     backgroundColor: colors.inputBackground, borderRadius: radius.md,
     padding: spacing.md, marginBottom: 6,

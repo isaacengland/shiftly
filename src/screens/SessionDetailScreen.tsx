@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, Alert,
+  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import WheelPicker from '../components/WheelPicker';
+import VehiclePickerSheet from '../components/VehiclePickerSheet';
+import DetailRow from '../components/DetailRow';
 import {
   MONTHS, HOURS_12, MINUTES, PERIODS,
   daysForMonth, parseDate, buildDate,
@@ -68,6 +70,9 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
   const durationH = Math.floor(hours);
   const durationM = Math.floor((hours - durationH) * 60);
 
+  const upd = (key: keyof typeof form) => (v: string) =>
+    setForm((f) => ({ ...f, [key]: v }));
+
   const handleSave = () => {
     updateSession(sessionId, {
       date: form.date,
@@ -103,31 +108,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
     );
   };
 
-  type FormKey = keyof typeof form;
-
-  const Row = ({
-    label, value, editKey, keyboard, valueStyle,
-  }: {
-    label: string; value: string; editKey: FormKey;
-    keyboard?: 'decimal-pad' | 'number-pad' | 'default';
-    valueStyle?: object;
-  }) => (
-    <View style={s.detailRow}>
-      <Text style={s.detailLabel}>{label}</Text>
-      {editing ? (
-        <TextInput
-          style={s.editInput}
-          value={form[editKey]}
-          onChangeText={(v) => setForm((f) => ({ ...f, [editKey]: v }))}
-          keyboardType={keyboard ?? 'decimal-pad'}
-          placeholderTextColor={colors.mutedForeground}
-        />
-      ) : (
-        <Text style={[s.detailValue, valueStyle]}>{value}</Text>
-      )}
-    </View>
-  );
-
   const selectedFormVehicle = vehicles.find((v) => v.id === form.vehicleId);
 
   return (
@@ -154,7 +134,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       <View style={s.card}>
         <Text style={s.cardTitle}>Date & Time</Text>
 
-        {/* Date */}
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>Date</Text>
           {editing ? (
@@ -170,7 +149,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           )}
         </View>
 
-        {/* Start */}
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>Start</Text>
           {editing ? (
@@ -184,7 +162,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           )}
         </View>
 
-        {/* End */}
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>End</Text>
           {editing ? (
@@ -207,9 +184,9 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       {/* Earnings */}
       <View style={s.card}>
         <Text style={s.cardTitle}>Earnings</Text>
-        <Row label="Base Pay" value={`$${session.basePay.toFixed(2)}`} editKey="basePay" />
-        <Row label="Tips" value={`$${session.tips.toFixed(2)}`} editKey="tips" />
-        <Row label="Extra Pay" value={`$${session.extraPay.toFixed(2)}`} editKey="extraPay" />
+        <DetailRow label="Base Pay" value={`$${session.basePay.toFixed(2)}`} editing={editing} inputValue={form.basePay} onChangeText={upd('basePay')} />
+        <DetailRow label="Tips" value={`$${session.tips.toFixed(2)}`} editing={editing} inputValue={form.tips} onChangeText={upd('tips')} />
+        <DetailRow label="Extra Pay" value={`$${session.extraPay.toFixed(2)}`} editing={editing} inputValue={form.extraPay} onChangeText={upd('extraPay')} />
         <View style={[s.detailRow, s.divider]}>
           <Text style={[s.detailLabel, { color: colors.foreground }]}>Total Earnings</Text>
           <Text style={[s.detailValue, { color: colors.primary, fontSize: typography.size.lg }]}>
@@ -221,8 +198,8 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       {/* Delivery Stats */}
       <View style={s.card}>
         <Text style={s.cardTitle}>Delivery Stats</Text>
-        <Row label="Offers" value={session.offers.toString()} editKey="offers" keyboard="number-pad" />
-        <Row label="Deliveries" value={session.deliveries.toString()} editKey="deliveries" keyboard="number-pad" />
+        <DetailRow label="Offers" value={session.offers.toString()} editing={editing} inputValue={form.offers} onChangeText={upd('offers')} keyboard="number-pad" />
+        <DetailRow label="Deliveries" value={session.deliveries.toString()} editing={editing} inputValue={form.deliveries} onChangeText={upd('deliveries')} keyboard="number-pad" />
         {session.deliveries > 0 && (
           <View style={s.detailRow}>
             <Text style={s.detailLabel}>Avg per Delivery</Text>
@@ -246,12 +223,12 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
             <Text style={s.detailValue}>{vehicle?.name ?? '—'}</Text>
           )}
         </View>
-        <Row label="Miles Driven" value={`${session.miles.toFixed(2)} mi`} editKey="miles" />
+        <DetailRow label="Miles Driven" value={`${session.miles.toFixed(2)} mi`} editing={editing} inputValue={form.miles} onChangeText={upd('miles')} />
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>MPG</Text>
           <Text style={s.detailValue}>{vehicle?.mpg ?? '—'}</Text>
         </View>
-        <Row label="Gas Price" value={`$${session.gasPrice.toFixed(2)}/gal`} editKey="gasPrice" />
+        <DetailRow label="Gas Price" value={`$${session.gasPrice.toFixed(2)}/gal`} editing={editing} inputValue={form.gasPrice} onChangeText={upd('gasPrice')} />
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>Gas Cost</Text>
           <Text style={[s.detailValue, { color: colors.destructive }]}>-${gasCost.toFixed(2)}</Text>
@@ -280,6 +257,14 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
           <Text style={s.deleteBtnText}>Delete Session</Text>
         </TouchableOpacity>
       )}
+
+      <VehiclePickerSheet
+        visible={showVehiclePicker}
+        vehicles={vehicles}
+        selectedId={form.vehicleId}
+        onSelect={(id) => setForm((f) => ({ ...f, vehicleId: id }))}
+        onClose={() => setShowVehiclePicker(false)}
+      />
 
       <WheelPicker
         visible={activePicker === 'date'}
@@ -322,25 +307,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
         ]}
         onDone={() => setActivePicker(null)}
       />
-
-      {/* Vehicle picker modal */}
-      <Modal visible={showVehiclePicker} transparent animationType="slide">
-        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowVehiclePicker(false)}>
-          <View style={s.modalSheet}>
-            <Text style={s.modalTitle}>Select Vehicle</Text>
-            {vehicles.map((v) => (
-              <TouchableOpacity
-                key={v.id}
-                style={[s.modalOption, form.vehicleId === v.id && { backgroundColor: colors.primary }]}
-                onPress={() => { setForm((f) => ({ ...f, vehicleId: v.id })); setShowVehiclePicker(false); }}
-              >
-                <Text style={s.modalOptionName}>{v.name}</Text>
-                <Text style={s.modalOptionMpg}>{v.mpg} MPG</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
-      </Modal>
     </ScrollView>
   );
 }
@@ -365,15 +331,11 @@ const s = StyleSheet.create({
   },
   cancelBtnText: { color: colors.destructiveForeground, fontSize: typography.size.sm },
   deleteBtn: {
-    backgroundColor: colors.destructive,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.sm,
+    backgroundColor: colors.destructive, borderRadius: radius.md,
+    padding: spacing.md, alignItems: 'center', marginTop: spacing.sm,
   },
   deleteBtnText: {
-    color: colors.destructiveForeground,
-    fontWeight: typography.weight.semibold,
+    color: colors.destructiveForeground, fontWeight: typography.weight.semibold,
     fontSize: typography.size.sm,
   },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
@@ -384,12 +346,6 @@ const s = StyleSheet.create({
   divider: {
     borderTopWidth: 1, borderTopColor: colors.border,
     paddingTop: spacing.sm, marginTop: spacing.xs,
-  },
-  editInput: {
-    backgroundColor: colors.inputBackground, color: colors.foreground,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm, paddingVertical: 4,
-    fontSize: typography.size.sm, width: 120, textAlign: 'right',
   },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   modalSheet: {
