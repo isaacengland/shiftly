@@ -121,23 +121,14 @@ export default function StatsScreen() {
   const formatDate = (iso: string) =>
     new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-  const [dateFilterAnim, setDateFilterAnim] = useState<'fade' | 'none'>('fade');
-
-  // Close the date filter modal first, then open the wheel picker.
-  // onDone reopens the date filter so the user can apply or pick the other date.
-  const openCustomPicker = (which: 'start' | 'end') => {
-    setDateFilterAnim('none');
+    const openCustomPicker = (which: 'start' | 'end') => {
     setShowDateFilter(false);
     setActiveCustomPicker(which);
   };
 
   const handleCustomPickerDone = () => {
-    setDateFilterAnim('none');
     setActiveCustomPicker(null);
-  };
-
-  const handleCustomPickerDismiss = () => {
-    setShowDateFilter(true);
+    setShowDateFilter(true); // always reopen — don't rely on onDismiss (iOS-only)
   };
 
   return (
@@ -278,7 +269,7 @@ export default function StatsScreen() {
       </Modal>
 
       {/* Date filter modal */}
-      <Modal visible={showDateFilter} transparent animationType={dateFilterAnim} onShow={() => setDateFilterAnim('fade')}>
+      <Modal visible={showDateFilter} transparent animationType="fade">
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowDateFilter(false)}>
           <View style={s.modalCard} onStartShouldSetResponder={() => true}>
             <View style={s.modalHeader}>
@@ -346,7 +337,6 @@ export default function StatsScreen() {
             onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(parseDate(c.start || today, years).mIndex, parseDate(c.start || today, years).dIndex, i, years) })) },
         ]}
         onDone={handleCustomPickerDone}
-        onDismiss={handleCustomPickerDismiss}
       />
 
       <WheelPicker
@@ -361,7 +351,6 @@ export default function StatsScreen() {
             onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(parseDate(c.end || today, years).mIndex, parseDate(c.end || today, years).dIndex, i, years) })) },
         ]}
         onDone={handleCustomPickerDone}
-        onDismiss={handleCustomPickerDismiss}
       />
     </ScrollView>
   );

@@ -43,10 +43,17 @@ export default function WheelPicker({ visible, title, columns, onDone, onDismiss
 
 function WheelColumn({ items, selectedIndex, onSelect }: Props['columns'][number]) {
   const ref = useRef<ScrollView>(null);
+  const didMount = useRef(false);
 
   useEffect(() => {
-    ref.current?.scrollTo({ y: selectedIndex * ITEM_HEIGHT, animated: false });
-  }, []);
+    // On mount: snap immediately. On subsequent external changes (e.g. day
+    // clamping when month changes): animate so the user can see the correction.
+    ref.current?.scrollTo({
+      y: selectedIndex * ITEM_HEIGHT,
+      animated: didMount.current,
+    });
+    didMount.current = true;
+  }, [selectedIndex]);
 
   return (
     <ScrollView
