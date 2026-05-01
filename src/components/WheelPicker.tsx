@@ -12,11 +12,12 @@ interface Props {
   title: string;
   columns: { items: string[]; selectedIndex: number; onSelect: (i: number) => void }[];
   onDone: () => void;
+  onDismiss?: () => void;
 }
 
-export default function WheelPicker({ visible, title, columns, onDone }: Props) {
+export default function WheelPicker({ visible, title, columns, onDone, onDismiss }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal visible={visible} transparent animationType="slide" onDismiss={onDismiss}>
       <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={onDone}>
         <View style={s.sheet}>
           <View style={s.header}>
@@ -42,10 +43,17 @@ export default function WheelPicker({ visible, title, columns, onDone }: Props) 
 
 function WheelColumn({ items, selectedIndex, onSelect }: Props['columns'][number]) {
   const ref = useRef<ScrollView>(null);
+  const didMount = useRef(false);
 
   useEffect(() => {
-    ref.current?.scrollTo({ y: selectedIndex * ITEM_HEIGHT, animated: false });
-  }, []);
+    // On mount: snap immediately. On subsequent external changes (e.g. day
+    // clamping when month changes): animate so the user can see the correction.
+    ref.current?.scrollTo({
+      y: selectedIndex * ITEM_HEIGHT,
+      animated: didMount.current,
+    });
+    didMount.current = true;
+  }, [selectedIndex]);
 
   return (
     <ScrollView

@@ -11,10 +11,12 @@ export const daysForMonth = (month: number, year: number): string[] =>
 
 export const parseDate = (d: string, years: string[]) => {
   const date = new Date(d + 'T00:00:00');
+  const yIndex = years.indexOf(String(date.getFullYear()));
   return {
     mIndex: date.getMonth(),
     dIndex: date.getDate() - 1,
-    yIndex: years.indexOf(String(date.getFullYear())),
+    // Clamp to 0 if the year isn't in the picker range (avoids NaN date strings)
+    yIndex: yIndex >= 0 ? yIndex : 0,
   };
 };
 
