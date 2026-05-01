@@ -7,6 +7,8 @@ interface DashState {
   startTime: Date | null;
   endTime: Date | null;
   miles: number;
+  // Holds the computed session summary between endDash() and the user
+  // submitting the log form. Cleared by LogFormScreen on submit or cancel.
   pendingSession: PendingSession | null;
   startDash: () => void;
   endDash: () => void;
@@ -26,6 +28,8 @@ export const useDashStore = create<DashState>((set, get) => ({
 
   endDash: () => {
     const { startTime, miles } = get();
+    // Read gasPrice at end-dash time rather than start, so the pending session
+    // reflects whatever the user had set when they stopped — not when they started.
     const gasPrice = useSettingsStore.getState().gasPrice;
     const now = Date.now();
     const pending: PendingSession = {

@@ -27,6 +27,9 @@ const stackOptions = {
   contentStyle: { backgroundColor: colors.background },
 };
 
+// LogNavigator and ProfileNavigator are nested stacks inside the bottom tab
+// so each tab maintains its own navigation history. Nesting is also needed for
+// screens (LogForm, SessionDetail, Vehicles) that shouldn't have a visible tab bar.
 function LogNavigator() {
   return (
     <LogStack.Navigator screenOptions={stackOptions}>
@@ -83,13 +86,20 @@ export default function App() {
   const loadSettings = useSettingsStore((s) => s.load);
 
   useEffect(() => {
+    // Load settings early so gasPrice and other preferences are available
+    // before any screen mounts and makes decisions based on them.
     loadSettings();
 
+    // Check for an existing session on launch to avoid flashing the auth screen
+    // for already-authenticated users.
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
     });
 
+    // Subscribe to auth state changes so the gate between MainApp and
+    // AuthScreen responds automatically to sign-in and sign-out events
+    // without requiring a manual re-check.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
@@ -97,6 +107,8 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Render nothing during the initial session check to prevent a visible
+  // flash of the auth screen for authenticated users.
   if (loading) return null;
 
   return session ? <MainApp /> : <AuthScreen />;

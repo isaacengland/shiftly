@@ -17,6 +17,8 @@ import {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
 
+// Linearly interpolates between two hex colors by t (0–1). Used to produce
+// smooth color transitions across the heatmap's performance bands.
 function lerp(c1: string, c2: string, t: number): string {
   const p = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16);
   const r = Math.round(p(c1, 1) + (p(c2, 1) - p(c1, 1)) * t);
@@ -25,6 +27,14 @@ function lerp(c1: string, c2: string, t: number): string {
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
+// Maps an average net hourly rate to a heatmap fill color relative to the
+// user's hourly goal. The color bands are:
+//   < 50% of goal  → deep red
+//   50–75%         → red → amber
+//   75–90%         → amber → yellow
+//   90–110%        → yellow → muted green (at-goal band)
+//   110–150%       → muted → bright green
+//   > 150%         → brightest green
 function heatColor(value: number, goal: number): string {
   if (value === 0) return colors.surface;
   const r = value / goal;
@@ -36,6 +46,8 @@ function heatColor(value: number, goal: number): string {
   return '#4a7a1a';
 }
 
+// Returns a text color that stays legible over the heatmap fill. Mid-range
+// fills (amber/yellow) use near-black; high and low extremes use white.
 function heatText(value: number, goal: number): string {
   if (value === 0) return colors.mutedForeground;
   const r = value / goal;
@@ -94,7 +106,9 @@ export default function StatsScreen() {
   const avgNetPerMile = totalMiles > 0 ? profit / totalMiles : 0;
   const avgPerDelivery = totalDeliveries > 0 ? totalEarnings / totalDeliveries : 0;
 
-  // Heatmap data
+  // Heatmap: bucket each session into a day-of-week + time-of-day slot, then
+  // average the net hourly rate across all sessions in that slot. Slots with no
+  // sessions are left at 0 and rendered as empty cells.
   const heatmap: Record<string, Record<string, number>> = {};
   DAYS.forEach((d) => { heatmap[d] = {}; TIMES.forEach((t) => { heatmap[d][t] = 0; }); });
   filtered.forEach((s) => {
@@ -121,11 +135,15 @@ export default function StatsScreen() {
   const formatDate = (iso: string) =>
     new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
+    // Closing the date filter modal before opening a wheel picker avoids iOS
+    // layout issues caused by two modals being visible at the same time.
     const openCustomPicker = (which: 'start' | 'end') => {
     setShowDateFilter(false);
     setActiveCustomPicker(which);
   };
 
+  // Always reopen the date filter after the wheel picker closes. onDismiss is
+  // iOS-only and unreliable, so this is handled explicitly in onDone instead.
   const handleCustomPickerDone = () => {
     setActiveCustomPicker(null);
     setShowDateFilter(true); // always reopen — don't rely on onDismiss (iOS-only)
