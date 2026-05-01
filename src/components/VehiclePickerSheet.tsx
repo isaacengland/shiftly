@@ -13,6 +13,10 @@ type Props = {
   emptyMessage?: string;
 };
 
+// Extracted as a shared component because the same vehicle picker bottom sheet
+// is needed in both LogFormScreen and SessionDetailScreen. The emptyMessage
+// prop lets each call site give context-appropriate guidance rather than
+// showing a generic string.
 export default function VehiclePickerSheet({
   visible,
   vehicles,
@@ -33,6 +37,8 @@ export default function VehiclePickerSheet({
               <TouchableOpacity
                 key={v.id}
                 style={[s.option, selectedId === v.id && { backgroundColor: colors.primary }]}
+                // Selecting and closing in the same handler avoids a stale
+                // selectedId flash if the parent re-renders between the two calls.
                 onPress={() => { onSelect(v.id); onClose(); }}
               >
                 <Text style={s.optionName}>{v.name}</Text>
