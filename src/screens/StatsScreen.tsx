@@ -324,17 +324,35 @@ export default function StatsScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Custom range date pickers — no modal stacking, date filter closes before these open */}
+      {/* Custom range date pickers */}
       <WheelPicker
         visible={activeCustomPicker === 'start'}
         title="Start Date"
         columns={[
-          { items: MONTHS, selectedIndex: parseDate(tempCustom.start || today, years).mIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(i, parseDate(c.start || today, years).dIndex, parseDate(c.start || today, years).yIndex, years) })) },
-          { items: daysForMonth(parseDate(tempCustom.start || today, years).mIndex, parseInt(years[parseDate(tempCustom.start || today, years).yIndex])), selectedIndex: parseDate(tempCustom.start || today, years).dIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(parseDate(c.start || today, years).mIndex, i, parseDate(c.start || today, years).yIndex, years) })) },
-          { items: years, selectedIndex: parseDate(tempCustom.start || today, years).yIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, start: buildDate(parseDate(c.start || today, years).mIndex, parseDate(c.start || today, years).dIndex, i, years) })) },
+          {
+            items: MONTHS,
+            selectedIndex: parseDate(tempCustom.start || today, years).mIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newStart = buildDate(i, parseDate(c.start || today, years).dIndex, parseDate(c.start || today, years).yIndex, years);
+              return { start: newStart, end: c.end && newStart > c.end ? newStart : c.end };
+            }),
+          },
+          {
+            items: daysForMonth(parseDate(tempCustom.start || today, years).mIndex, parseInt(years[parseDate(tempCustom.start || today, years).yIndex])),
+            selectedIndex: parseDate(tempCustom.start || today, years).dIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newStart = buildDate(parseDate(c.start || today, years).mIndex, i, parseDate(c.start || today, years).yIndex, years);
+              return { start: newStart, end: c.end && newStart > c.end ? newStart : c.end };
+            }),
+          },
+          {
+            items: years,
+            selectedIndex: parseDate(tempCustom.start || today, years).yIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newStart = buildDate(parseDate(c.start || today, years).mIndex, parseDate(c.start || today, years).dIndex, i, years);
+              return { start: newStart, end: c.end && newStart > c.end ? newStart : c.end };
+            }),
+          },
         ]}
         onDone={handleCustomPickerDone}
       />
@@ -343,12 +361,30 @@ export default function StatsScreen() {
         visible={activeCustomPicker === 'end'}
         title="End Date"
         columns={[
-          { items: MONTHS, selectedIndex: parseDate(tempCustom.end || today, years).mIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(i, parseDate(c.end || today, years).dIndex, parseDate(c.end || today, years).yIndex, years) })) },
-          { items: daysForMonth(parseDate(tempCustom.end || today, years).mIndex, parseInt(years[parseDate(tempCustom.end || today, years).yIndex])), selectedIndex: parseDate(tempCustom.end || today, years).dIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(parseDate(c.end || today, years).mIndex, i, parseDate(c.end || today, years).yIndex, years) })) },
-          { items: years, selectedIndex: parseDate(tempCustom.end || today, years).yIndex,
-            onSelect: (i) => setTempCustom((c) => ({ ...c, end: buildDate(parseDate(c.end || today, years).mIndex, parseDate(c.end || today, years).dIndex, i, years) })) },
+          {
+            items: MONTHS,
+            selectedIndex: parseDate(tempCustom.end || today, years).mIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newEnd = buildDate(i, parseDate(c.end || today, years).dIndex, parseDate(c.end || today, years).yIndex, years);
+              return { start: c.start && newEnd < c.start ? newEnd : c.start, end: newEnd };
+            }),
+          },
+          {
+            items: daysForMonth(parseDate(tempCustom.end || today, years).mIndex, parseInt(years[parseDate(tempCustom.end || today, years).yIndex])),
+            selectedIndex: parseDate(tempCustom.end || today, years).dIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newEnd = buildDate(parseDate(c.end || today, years).mIndex, i, parseDate(c.end || today, years).yIndex, years);
+              return { start: c.start && newEnd < c.start ? newEnd : c.start, end: newEnd };
+            }),
+          },
+          {
+            items: years,
+            selectedIndex: parseDate(tempCustom.end || today, years).yIndex,
+            onSelect: (i) => setTempCustom((c) => {
+              const newEnd = buildDate(parseDate(c.end || today, years).mIndex, parseDate(c.end || today, years).dIndex, i, years);
+              return { start: c.start && newEnd < c.start ? newEnd : c.start, end: newEnd };
+            }),
+          },
         ]}
         onDone={handleCustomPickerDone}
       />
