@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert,
 } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import WheelPicker from '../components/WheelPicker';
 import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import DetailRow from '../components/DetailRow';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RouteProp } from '@react-navigation/native';
 import {
   MONTHS, HOURS_12, MINUTES, PERIODS,
   daysForMonth, parseDate, buildDate,
   parseTime12, buildTime24, displayTime12,
 } from '../utils/time';
 
-type Props = NativeStackScreenProps<LogStackParamList, 'SessionDetail'>;
+type NavProp = NativeStackNavigationProp<LogStackParamList, 'SessionDetail'>;
+type RouteType = RouteProp<LogStackParamList, 'SessionDetail'>;
 
-export default function SessionDetailScreen({ route, navigation }: Props) {
+export default function SessionDetailScreen() {
+  const navigation = useNavigation<NavProp>();
+  const route = useRoute<RouteType>();
   const { sessionId } = route.params;
   const { sessions, vehicles, updateSession, deleteSession } = useSessionStore();
 
