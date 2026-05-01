@@ -23,12 +23,16 @@ export default function DashScreen() {
   const gpsOk = fgPermission === 'granted';
   const bgOk = bgPermission === 'granted';
 
-  // Keep tempGasPrice in sync if gasPrice changes externally (e.g. loaded from storage)
+  // Keep tempGasPrice in sync if gasPrice changes externally (e.g. loaded from
+  // storage after mount) but only when the user isn't actively editing — we don't
+  // want to clobber their in-progress input.
   useEffect(() => {
     if (!editingGasPrice) setTempGasPrice(gasPrice);
   }, [gasPrice, editingGasPrice]);
 
-  // Live elapsed timer
+  // Drive a 1-second interval for the elapsed display. Storing elapsed in state
+  // rather than computing it inline avoids unnecessary re-renders on every tick
+  // when other state also changes.
   useEffect(() => {
     if (!isActive || !startTime) return;
     const interval = setInterval(() => {
@@ -44,6 +48,9 @@ export default function DashScreen() {
 
   const handleEnd = () => {
     endDash();
+    // (navigation as any) is a known workaround for cross-navigator navigation
+    // between the Dash tab and the nested Log stack. A typed RootParamList would
+    // remove this cast — tracked in #13.
     (navigation as any).navigate('Log', { screen: 'LogForm', params: { pending: true } });
   };
 
