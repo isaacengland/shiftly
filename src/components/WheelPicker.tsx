@@ -5,7 +5,7 @@ import {
 import { colors, spacing, radius, typography } from '../theme';
 
 const ITEM_HEIGHT = 44;
-const VISIBLE_ITEMS = 5;
+const VISIBLE_ITEMS = 5; // Odd number so the selected item lands in the center row.
 
 interface Props {
   visible: boolean;
@@ -15,9 +15,14 @@ interface Props {
   onDismiss?: () => void;
 }
 
+// WheelPicker is a thin shell that renders a bottom-sheet modal and lays out
+// one WheelColumn per entry in `columns`. Keeping the modal wrapper separate
+// from the column logic makes it easy to compose arbitrary column combinations
+// (date: month/day/year, time: hour/minute/AM-PM, etc.) from a single component.
 export default function WheelPicker({ visible, title, columns, onDone, onDismiss }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onDismiss={onDismiss}>
+      {/* Tapping outside the sheet calls onDone, matching iOS picker behavior. */}
       <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={onDone}>
         <View style={s.sheet}>
           <View style={s.header}>
@@ -28,7 +33,8 @@ export default function WheelPicker({ visible, title, columns, onDone, onDismiss
           </View>
 
           <View style={s.wheelRow}>
-            {/* Selection highlight */}
+            {/* Selection highlight sits behind all columns. pointerEvents="none"
+                lets touches pass through to the ScrollViews beneath. */}
             <View pointerEvents="none" style={s.selectionBar} />
 
             {columns.map((col, ci) => (
@@ -43,11 +49,13 @@ export default function WheelPicker({ visible, title, columns, onDone, onDismiss
 
 function WheelColumn({ items, selectedIndex, onSelect }: Props['columns'][number]) {
   const ref = useRef<ScrollView>(null);
+  // Tracks whether the initial mount scroll has fired. Used to distinguish
+  // first-render positioning (no animation, to avoid a visible jump) from
+  // subsequent programmatic updates like day clamping (animated, so the user
+  // can see the correction).
   const didMount = useRef(false);
 
   useEffect(() => {
-    // On mount: snap immediately. On subsequent external changes (e.g. day
-    // clamping when month changes): animate so the user can see the correction.
     ref.current?.scrollTo({
       y: selectedIndex * ITEM_HEIGHT,
       animated: didMount.current,
@@ -62,13 +70,18 @@ function WheelColumn({ items, selectedIndex, onSelect }: Props['columns'][number
       showsVerticalScrollIndicator={false}
       snapToInterval={ITEM_HEIGHT}
       decelerationRate="fast"
+      // Vertical padding equal to two item heights creates the "peek" effect
+      // where items above and below the center selection are partially visible.
       contentContainerStyle={{ paddingVertical: ITEM_HEIGHT * 2 }}
       onMomentumScrollEnd={(e) => {
+        // Convert scroll offset to an item index after the user lifts their finger.
         const i = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
         onSelect(Math.max(0, Math.min(i, items.length - 1)));
       }}
     >
       {items.map((item, i) => (
+        // Tap support alongside scroll: tapping an item scrolls to it and
+        // calls onSelect, so users don't have to scroll to nearby items.
         <TouchableOpacity key={i} style={s.item} onPress={() => {
           ref.current?.scrollTo({ y: i * ITEM_HEIGHT, animated: true });
           onSelect(i);
