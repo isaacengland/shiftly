@@ -34,6 +34,9 @@ export default function LogFormScreen() {
 
   const fmt = (ts: number) => new Date(ts).toTimeString().slice(0, 5);
 
+  // Pre-fills form fields from dashStore.pendingSession if the user arrived here
+  // by ending a dash. If navigated to directly (manual log), sensible defaults
+  // are used instead.
   const [form, setForm] = useState({
     date: pendingSession?.date ?? new Date().toISOString().split('T')[0],
     startTime: pendingSession ? fmt(pendingSession.startTime) : '18:00',
@@ -42,12 +45,17 @@ export default function LogFormScreen() {
     basePay: '', tips: '', extraPay: '',
     offers: '', deliveries: '',
     gasPrice: pendingSession ? pendingSession.gasPrice.toString() : gasPrice,
+    // Auto-select the vehicle if there's only one, reducing required taps for
+    // users who drive a single vehicle for all their sessions.
     vehicleId: vehicles.length === 1 ? vehicles[0].id : '',
   });
 
   const upd = (key: keyof typeof form, val: string) =>
     setForm((f) => ({ ...f, [key]: val }));
 
+  // handleSave constructs the full SessionLog, writes it to the store (which
+  // syncs to Supabase in the background), clears the pending dash state, then
+  // navigates away. From the user's perspective this is instant.
   const handleSave = () => {
     const session: SessionLog = {
       id: Date.now().toString(),
