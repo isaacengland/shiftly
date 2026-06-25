@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { useSettingsStore } from './settingsStore';
 import type { PendingSession } from '../types/session';
 
 interface DashState {
@@ -28,16 +27,12 @@ export const useDashStore = create<DashState>((set, get) => ({
 
   endDash: () => {
     const { startTime, miles } = get();
-    // Read gasPrice at end-dash time rather than start, so the pending session
-    // reflects whatever the user had set when they stopped — not when they started.
-    const gasPrice = useSettingsStore.getState().gasPrice;
     const now = Date.now();
     const pending: PendingSession = {
       date: new Date().toISOString().split('T')[0],
       startTime: startTime ? startTime.getTime() : now,
       endTime: now,
       miles,
-      gasPrice: parseFloat(gasPrice) || 0,
     };
     set({ isActive: false, endTime: new Date(), pendingSession: pending });
   },

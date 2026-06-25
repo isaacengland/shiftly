@@ -15,7 +15,6 @@ export interface SessionLog {
   extraPay: number;
   offers: number;
   deliveries: number;
-  gasPrice: number;
   vehicleId: string;
 }
 
@@ -24,5 +23,4 @@ export interface PendingSession {
   startTime: number;
   endTime: number;
   miles: number;
-  gasPrice: number;
 }

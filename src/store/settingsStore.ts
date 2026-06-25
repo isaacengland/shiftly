@@ -6,7 +6,6 @@ export type DateFilter = 'all' | 'today' | 'week' | 'month' | 'custom';
 export interface StatVisibility {
   grossEarnings: boolean;
   profit: boolean;
-  fuelCost: boolean;
   totalDeliveries: boolean;
   avgHourlyGross: boolean;
   avgHourlyProfit: boolean;
@@ -20,7 +19,7 @@ export interface StatVisibility {
 
 // All stats visible by default so new users see the full picture immediately.
 const DEFAULT_VISIBILITY: StatVisibility = {
-  grossEarnings: true, profit: true, fuelCost: true, totalDeliveries: true,
+  grossEarnings: true, profit: true, totalDeliveries: true,
   avgHourlyGross: true, avgHourlyProfit: true, totalMiles: true, mileageDeduction: true,
   totalOffers: true, avgNetEarningsPerMile: true, avgEarningsPerDelivery: true, totalSessions: true,
 };
@@ -31,7 +30,6 @@ const SETTINGS_KEY = 'shiftly_settings';
 
 interface SettingsState {
   hourlyGoal: string;
-  gasPrice: string;
   dateFilter: DateFilter;
   customRange: { start: string; end: string };
   statVisibility: StatVisibility;
@@ -40,7 +38,6 @@ interface SettingsState {
   load: () => Promise<void>;
   save: () => Promise<void>;
   setHourlyGoal: (goal: string) => void;
-  setGasPrice: (price: string) => void;
   setDateFilter: (filter: DateFilter) => void;
   setCustomRange: (range: { start: string; end: string }) => void;
   toggleStatVisibility: (key: keyof StatVisibility) => void;
@@ -48,7 +45,6 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   hourlyGoal: '10.00',
-  gasPrice: '3.45',
   dateFilter: 'all',
   customRange: { start: '', end: '' },
   statVisibility: DEFAULT_VISIBILITY,
@@ -62,9 +58,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         const parsed = JSON.parse(raw);
         set({
           ...parsed,
-          // Fall back to the store default if gasPrice was absent from the
-          // stored blob (e.g. first run after adding the field).
-          gasPrice: parsed.gasPrice ?? get().gasPrice,
           loaded: true,
         });
       } else {
@@ -76,13 +69,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   // Persists only the user-facing preferences, not transient UI state like
   // dateFilter or loaded, which should reset between app sessions.
   save: async () => {
-    const { hourlyGoal, gasPrice, dateFilter, customRange, statVisibility } = get();
+    const { hourlyGoal, dateFilter, customRange, statVisibility } = get();
     try {
       await AsyncStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ hourlyGoal, gasPrice, dateFilter, customRange, statVisibility })
+        JSON.stringify({ hourlyGoal,dateFilter, customRange, statVisibility })
       );
-      console.log('[settings] saved gasPrice:', gasPrice);
     } catch (e) {
       console.log('[settings] save error:', e);
     }
@@ -91,7 +83,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   // Each setter updates state then immediately persists, so there's no
   // separate "save" step for the user — changes are durable on every tap.
   setHourlyGoal: (hourlyGoal) => { set({ hourlyGoal }); get().save(); },
-  setGasPrice: (gasPrice) => { set({ gasPrice }); get().save(); },
   setDateFilter: (dateFilter) => { set({ dateFilter }); get().save(); },
   setCustomRange: (customRange) => { set({ customRange }); get().save(); },
   toggleStatVisibility: (key) => {
