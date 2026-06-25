@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { useSettingsStore } from './settingsStore';
 import type { PendingSession } from '../types/session';
 
 interface DashState {
@@ -26,14 +25,12 @@ export const useDashStore = create<DashState>((set, get) => ({
 
   endDash: () => {
     const { startTime, miles } = get();
-    const gasPrice = useSettingsStore.getState().gasPrice;
     const now = Date.now();
     const pending: PendingSession = {
       date: new Date().toISOString().split('T')[0],
       startTime: startTime ? startTime.getTime() : now,
       endTime: now,
       miles,
-      gasPrice: parseFloat(gasPrice) || 0,
     };
     set({ isActive: false, endTime: new Date(), pendingSession: pending });
   },

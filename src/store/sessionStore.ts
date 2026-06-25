@@ -27,7 +27,6 @@ function toRow(s: SessionLog) {
     extra_pay: s.extraPay,
     offers: s.offers,
     deliveries: s.deliveries,
-    gas_price: s.gasPrice,
     vehicle_id: s.vehicleId || null,
   };
 }
@@ -44,7 +43,6 @@ function fromRow(row: any): SessionLog {
     extraPay: row.extra_pay,
     offers: row.offers,
     deliveries: row.deliveries,
-    gasPrice: row.gas_price,
     vehicleId: row.vehicle_id ?? '',
   };
 }

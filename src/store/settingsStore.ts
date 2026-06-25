@@ -6,7 +6,6 @@ export type DateFilter = 'all' | 'today' | 'week' | 'month' | 'custom';
 export interface StatVisibility {
   grossEarnings: boolean;
   profit: boolean;
-  fuelCost: boolean;
   totalDeliveries: boolean;
   avgHourlyGross: boolean;
   avgHourlyProfit: boolean;
@@ -19,7 +18,7 @@ export interface StatVisibility {
 }
 
 const DEFAULT_VISIBILITY: StatVisibility = {
-  grossEarnings: true, profit: true, fuelCost: true, totalDeliveries: true,
+  grossEarnings: true, profit: true, totalDeliveries: true,
   avgHourlyGross: true, avgHourlyProfit: true, totalMiles: true, mileageDeduction: true,
   totalOffers: true, avgNetEarningsPerMile: true, avgEarningsPerDelivery: true, totalSessions: true,
 };
@@ -28,7 +27,6 @@ const SETTINGS_KEY = 'shiftly_settings';
 
 interface SettingsState {
   hourlyGoal: string;
-  gasPrice: string;
   dateFilter: DateFilter;
   customRange: { start: string; end: string };
   statVisibility: StatVisibility;
@@ -36,7 +34,6 @@ interface SettingsState {
   load: () => Promise<void>;
   save: () => Promise<void>;
   setHourlyGoal: (goal: string) => void;
-  setGasPrice: (price: string) => void;
   setDateFilter: (filter: DateFilter) => void;
   setCustomRange: (range: { start: string; end: string }) => void;
   toggleStatVisibility: (key: keyof StatVisibility) => void;
@@ -44,7 +41,6 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   hourlyGoal: '10.00',
-  gasPrice: '3.45',
   dateFilter: 'all',
   customRange: { start: '', end: '' },
   statVisibility: DEFAULT_VISIBILITY,
@@ -58,7 +54,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         const parsed = JSON.parse(raw);
         set({
           ...parsed,
-          gasPrice: parsed.gasPrice ?? get().gasPrice, // keep store default if not in storage
           loaded: true,
         });
       } else {
@@ -68,20 +63,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   save: async () => {
-    const { hourlyGoal, gasPrice, dateFilter, customRange, statVisibility } = get();
+    const { hourlyGoal, dateFilter, customRange, statVisibility } = get();
     try {
       await AsyncStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ hourlyGoal, gasPrice, dateFilter, customRange, statVisibility })
+        JSON.stringify({ hourlyGoal,dateFilter, customRange, statVisibility })
       );
-      console.log('[settings] saved gasPrice:', gasPrice);
     } catch (e) {
       console.log('[settings] save error:', e);
     }
   },
 
   setHourlyGoal: (hourlyGoal) => { set({ hourlyGoal }); get().save(); },
-  setGasPrice: (gasPrice) => { set({ gasPrice }); get().save(); },
   setDateFilter: (dateFilter) => { set({ dateFilter }); get().save(); },
   setCustomRange: (customRange) => { set({ customRange }); get().save(); },
   toggleStatVisibility: (key) => {

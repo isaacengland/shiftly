@@ -67,15 +67,8 @@ export default function StatsScreen() {
     return true;
   });
 
-  const gasCostFor = (s: SessionLog) => {
-    const v = vehicles.find((x) => x.id === s.vehicleId);
-    const mpg = v?.mpg || 0;
-    return s.gasPrice > 0 && mpg > 0 ? (s.miles / mpg) * s.gasPrice : 0;
-  };
-
   const totalEarnings = filtered.reduce((n, s) => n + s.basePay + s.tips + s.extraPay, 0);
-  const totalGas = filtered.reduce((n, s) => n + gasCostFor(s), 0);
-  const profit = totalEarnings - totalGas;
+  const profit = totalEarnings;
   const totalMiles = filtered.reduce((n, s) => n + s.miles, 0);
   const totalDeliveries = filtered.reduce((n, s) => n + s.deliveries, 0);
   const totalOffers = filtered.reduce((n, s) => n + s.offers, 0);
@@ -94,7 +87,7 @@ export default function StatsScreen() {
     const h = new Date(s.startTime).getHours();
     const slot = h >= 6 && h < 12 ? 'Morning' : h >= 12 && h < 17 ? 'Afternoon' : h >= 17 && h < 21 ? 'Evening' : 'Night';
     const hrs = (s.endTime - s.startTime) / 3_600_000;
-    const net = (s.basePay + s.tips + s.extraPay) - gasCostFor(s);
+    const net = s.basePay + s.tips + s.extraPay;
     const rate = hrs > 0 ? net / hrs : 0;
     heatmap[day][slot] = heatmap[day][slot] === 0 ? rate : (heatmap[day][slot] + rate) / 2;
   });
@@ -127,7 +120,6 @@ export default function StatsScreen() {
       <View style={s.grid}>
         {statVisibility.grossEarnings && <StatCard tooltipKey="grossEarnings" label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
         {statVisibility.profit && <StatCard tooltipKey="profit" label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
-        {statVisibility.fuelCost && <StatCard tooltipKey="fuelCost" label="Fuel Cost" value={`$${totalGas.toFixed(2)}`} color={colors.destructive} onTooltip={setTooltip} />}
         {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} onTooltip={setTooltip} />}
         {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
         {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
@@ -229,7 +221,6 @@ export default function StatsScreen() {
             <ScrollView>
               <ToggleRow label="Gross Earnings" value={statVisibility.grossEarnings} onToggle={() => toggleStatVisibility('grossEarnings')} />
               <ToggleRow label="Profit" value={statVisibility.profit} onToggle={() => toggleStatVisibility('profit')} />
-              <ToggleRow label="Fuel Cost" value={statVisibility.fuelCost} onToggle={() => toggleStatVisibility('fuelCost')} />
               <ToggleRow label="Total Deliveries" value={statVisibility.totalDeliveries} onToggle={() => toggleStatVisibility('totalDeliveries')} />
               <ToggleRow label="Avg Hourly Gross" value={statVisibility.avgHourlyGross} onToggle={() => toggleStatVisibility('avgHourlyGross')} />
               <ToggleRow label="Avg Hourly Profit" value={statVisibility.avgHourlyProfit} onToggle={() => toggleStatVisibility('avgHourlyProfit')} />

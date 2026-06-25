@@ -29,7 +29,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
   const [form, setForm] = useState({
     date: '', startTime: '', endTime: '', miles: '',
     basePay: '', tips: '', extraPay: '',
-    offers: '', deliveries: '', gasPrice: '', vehicleId: '',
+    offers: '', deliveries: '', vehicleId: '',
   });
   const [activePicker, setActivePicker] = useState<'date' | 'start' | 'end' | null>(null);
 
@@ -47,7 +47,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
         extraPay: session.extraPay.toString(),
         offers: session.offers.toString(),
         deliveries: session.deliveries.toString(),
-        gasPrice: session.gasPrice.toString(),
         vehicleId: session.vehicleId,
       });
     }
@@ -62,9 +61,7 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
   }
 
   const totalEarnings = session.basePay + session.tips + session.extraPay;
-  const mpg = vehicle?.mpg || 0;
-  const gasCost = session.gasPrice > 0 && mpg > 0 ? (session.miles / mpg) * session.gasPrice : 0;
-  const netEarnings = totalEarnings - gasCost;
+  const netEarnings = totalEarnings;
   const hours = (session.endTime - session.startTime) / 3_600_000;
   const hourlyRate = hours > 0 ? netEarnings / hours : 0;
   const durationH = Math.floor(hours);
@@ -84,7 +81,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       extraPay: parseFloat(form.extraPay) || 0,
       offers: parseInt(form.offers) || 0,
       deliveries: parseInt(form.deliveries) || 0,
-      gasPrice: parseFloat(form.gasPrice) || 0,
       vehicleId: form.vehicleId,
     });
     setEditing(false);
@@ -227,11 +223,6 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>MPG</Text>
           <Text style={s.detailValue}>{vehicle?.mpg ?? '—'}</Text>
-        </View>
-        <DetailRow label="Gas Price" value={`$${session.gasPrice.toFixed(2)}/gal`} editing={editing} inputValue={form.gasPrice} onChangeText={upd('gasPrice')} />
-        <View style={s.detailRow}>
-          <Text style={s.detailLabel}>Gas Cost</Text>
-          <Text style={[s.detailValue, { color: colors.destructive }]}>-${gasCost.toFixed(2)}</Text>
         </View>
       </View>
 

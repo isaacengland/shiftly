@@ -4,7 +4,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Pencil, MapPin, MapPinOff } from 'lucide-react-native';
 import { useDashStore } from '../store/dashStore';
-import { useSettingsStore } from '../store/settingsStore';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import { colors, typography, spacing, radius } from '../theme';
 import type { RootTabParamList } from '../types/navigation';
@@ -14,19 +13,11 @@ type NavProp = BottomTabNavigationProp<RootTabParamList>;
 export default function DashScreen() {
   const navigation = useNavigation<NavProp>();
   const { isActive, startTime, miles, startDash, endDash } = useDashStore();
-  const { gasPrice, setGasPrice } = useSettingsStore();
   const { fgPermission, bgPermission } = useLocationTracking();
   const [elapsed, setElapsed] = useState(0);
-  const [editingGasPrice, setEditingGasPrice] = useState(false);
-  const [tempGasPrice, setTempGasPrice] = useState(gasPrice);
 
   const gpsOk = fgPermission === 'granted';
   const bgOk = bgPermission === 'granted';
-
-  // Keep tempGasPrice in sync if gasPrice changes externally (e.g. loaded from storage)
-  useEffect(() => {
-    if (!editingGasPrice) setTempGasPrice(gasPrice);
-  }, [gasPrice, editingGasPrice]);
 
   // Live elapsed timer
   useEffect(() => {
@@ -68,42 +59,6 @@ export default function DashScreen() {
               {gpsOk ? 'GPS ready' : 'No location'}
             </Text>
           </View>
-
-          {/* Gas price chip */}
-          {editingGasPrice ? (
-            <View style={s.gasPriceEditCard}>
-              <Text style={s.gasPriceLabel}>Gas Price</Text>
-              <TextInput
-                style={s.gasPriceInput}
-                value={tempGasPrice}
-                onChangeText={setTempGasPrice}
-                keyboardType="decimal-pad"
-                autoFocus
-              />
-              <View style={s.gasPriceBtnRow}>
-                <TouchableOpacity
-                  style={[s.gasPriceBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => { setGasPrice(tempGasPrice); setEditingGasPrice(false); }}
-                >
-                  <Text style={s.gasPriceBtnText}>Save</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[s.gasPriceBtn, { backgroundColor: colors.muted }]}
-                  onPress={() => { setTempGasPrice(gasPrice); setEditingGasPrice(false); }}
-                >
-                  <Text style={[s.gasPriceBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : (
-            <TouchableOpacity style={s.gasPriceChip} onPress={() => setEditingGasPrice(true)}>
-              <View>
-                <Text style={s.gasPriceLabel}>Gas Price</Text>
-                <Text style={s.gasPriceValue}>${gasPrice}</Text>
-              </View>
-              <Pencil size={14} color={colors.mutedForeground} />
-            </TouchableOpacity>
-          )}
         </View>
       )}
 
@@ -174,27 +129,6 @@ const s = StyleSheet.create({
     fontSize: typography.size.xs,
     color: colors.mutedForeground,
     lineHeight: 16,
-  },
-  gasPriceChip: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm,
-  },
-  gasPriceEditCard: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm, gap: spacing.xs,
-  },
-  gasPriceLabel: { fontSize: typography.size.xs, color: colors.mutedForeground },
-  gasPriceValue: { fontSize: typography.size.sm, color: colors.foreground, marginTop: 2 },
-  gasPriceInput: {
-    backgroundColor: colors.background, color: colors.foreground,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
-    paddingHorizontal: spacing.sm, paddingVertical: 4,
-    fontSize: typography.size.sm, width: 96,
-  },
-  gasPriceBtnRow: { flexDirection: 'row', gap: 4 },
-  gasPriceBtn: { flex: 1, paddingVertical: 6, borderRadius: radius.md, alignItems: 'center' },
-  gasPriceBtnText: {
-    fontSize: typography.size.xs, fontWeight: typography.weight.semibold,
-    color: colors.primaryForeground,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
   statusText: {

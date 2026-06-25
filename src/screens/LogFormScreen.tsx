@@ -9,7 +9,6 @@ import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import type { SessionLog } from '../types/session';
-import { useSettingsStore } from '../store/settingsStore';
 import WheelPicker from '../components/WheelPicker';
 import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import FieldCard from '../components/FieldCard';
@@ -24,7 +23,6 @@ type NavProp = NativeStackNavigationProp<LogStackParamList, 'LogForm'>;
 export default function LogFormScreen() {
   const navigation = useNavigation<NavProp>();
   const { pendingSession, clearPending } = useDashStore();
-  const { gasPrice } = useSettingsStore();
   const { addSession, vehicles, load } = useSessionStore();
   const [showVehiclePicker, setShowVehiclePicker] = useState(false);
 
@@ -41,7 +39,6 @@ export default function LogFormScreen() {
     miles: pendingSession ? pendingSession.miles.toFixed(2) : '0.00',
     basePay: '', tips: '', extraPay: '',
     offers: '', deliveries: '',
-    gasPrice: pendingSession ? pendingSession.gasPrice.toString() : gasPrice,
     vehicleId: vehicles.length === 1 ? vehicles[0].id : '',
   });
 
@@ -60,7 +57,6 @@ export default function LogFormScreen() {
       extraPay: parseFloat(form.extraPay) || 0,
       offers: parseInt(form.offers) || 0,
       deliveries: parseInt(form.deliveries) || 0,
-      gasPrice: parseFloat(form.gasPrice) || 0,
       vehicleId: form.vehicleId,
     };
     addSession(session);
@@ -139,10 +135,6 @@ export default function LogFormScreen() {
 
       {/* Gas price / Vehicle */}
       <View style={s.row2}>
-        <FieldCard label="Gas Price" style={s.flex1}>
-          <TextInput style={s.input} value={form.gasPrice} onChangeText={(v) => upd('gasPrice', v)}
-            keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.mutedForeground} />
-        </FieldCard>
         <FieldCard label="Vehicle" style={s.flex1}>
           <TouchableOpacity onPress={() => setShowVehiclePicker(true)}>
             <Text style={[s.input, { paddingVertical: 10 }, !form.vehicleId && { color: colors.mutedForeground }]}>
