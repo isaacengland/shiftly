@@ -3,6 +3,9 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Info } from 'lucide-react-native';
 import { colors, typography, spacing, radius } from '../theme';
 
+// Tooltip copy lives here rather than in StatsScreen so it stays co-located
+// with the component that renders it, and can be updated in one place if
+// stat names or calculation methods change.
 export const TOOLTIPS: Record<string, { title: string; body: string }> = {
   grossEarnings: {
     title: 'Gross Earnings',
@@ -58,6 +61,9 @@ type Props = {
   label: string;
   value: string;
   tooltipKey: keyof typeof TOOLTIPS;
+  // Callback receives the full tooltip object rather than just the key so
+  // the parent owns the modal state and a single modal instance can serve
+  // all stat cards, rather than each card managing its own modal.
   onTooltip: (tooltip: { title: string; body: string }) => void;
   color?: string;
 };

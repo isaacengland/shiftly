@@ -6,6 +6,8 @@ interface DashState {
   startTime: Date | null;
   endTime: Date | null;
   miles: number;
+  // Holds the computed session summary between endDash() and the user
+  // submitting the log form. Cleared by LogFormScreen on submit or cancel.
   pendingSession: PendingSession | null;
   startDash: () => void;
   endDash: () => void;

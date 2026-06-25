@@ -35,6 +35,9 @@ export default function DashScreen() {
 
   const handleEnd = () => {
     endDash();
+    // (navigation as any) is a known workaround for cross-navigator navigation
+    // between the Dash tab and the nested Log stack. A typed RootParamList would
+    // remove this cast — tracked in #13.
     (navigation as any).navigate('Log', { screen: 'LogForm', params: { pending: true } });
   };
 

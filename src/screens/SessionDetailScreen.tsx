@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert,
 } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSessionStore } from '../store/sessionStore';
 import { colors, typography, spacing, radius } from '../theme';
 import type { LogStackParamList } from '../types/navigation';
 import WheelPicker from '../components/WheelPicker';
 import VehiclePickerSheet from '../components/VehiclePickerSheet';
 import DetailRow from '../components/DetailRow';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RouteProp } from '@react-navigation/native';
 import {
   MONTHS, HOURS_12, MINUTES, PERIODS,
   daysForMonth, parseDate, buildDate,
   parseTime12, buildTime24, displayTime12,
 } from '../utils/time';
 
-type Props = NativeStackScreenProps<LogStackParamList, 'SessionDetail'>;
+type NavProp = NativeStackNavigationProp<LogStackParamList, 'SessionDetail'>;
+type RouteType = RouteProp<LogStackParamList, 'SessionDetail'>;
 
-export default function SessionDetailScreen({ route, navigation }: Props) {
+export default function SessionDetailScreen() {
+  const navigation = useNavigation<NavProp>();
+  const route = useRoute<RouteType>();
   const { sessionId } = route.params;
   const { sessions, vehicles, updateSession, deleteSession } = useSessionStore();
 
@@ -26,6 +31,10 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
 
   const [editing, setEditing] = useState(false);
   const [showVehiclePicker, setShowVehiclePicker] = useState(false);
+
+  // Form state mirrors the session fields as editable strings. Keeping them as
+  // strings avoids type coercion on every keystroke and lets TextInputs accept
+  // partial input (e.g. "3." while the user is still typing "3.50").
   const [form, setForm] = useState({
     date: '', startTime: '', endTime: '', miles: '',
     basePay: '', tips: '', extraPay: '',
@@ -36,6 +45,8 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
   const years = Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i));
 
   useEffect(() => {
+    // Repopulate the form if the underlying session changes (e.g. after a store
+    // reload), so edits always start from the latest saved values.
     if (session) {
       setForm({
         date: session.date,
@@ -51,6 +62,12 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
       });
     }
   }, [session]);
+
+  // Read mode: times are rendered via toLocaleTimeString, which uses the device's
+  // local timezone — correct for display since timestamps are stored as UTC ms.
+  // Edit mode: times come from the stored HH:MM string via displayTime12, which
+  // also reflects local time because the string was originally built from a local
+  // Date. Both paths show the same local time.
 
   if (!session) {
     return (
@@ -70,6 +87,8 @@ export default function SessionDetailScreen({ route, navigation }: Props) {
   const upd = (key: keyof typeof form) => (v: string) =>
     setForm((f) => ({ ...f, [key]: v }));
 
+  // handleSave converts the form strings back to the numeric types expected by
+  // SessionLog before passing to updateSession.
   const handleSave = () => {
     updateSession(sessionId, {
       date: form.date,

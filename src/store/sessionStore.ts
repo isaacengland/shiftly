@@ -5,6 +5,8 @@ import type { SessionLog, Vehicle } from '../types/session';
 interface SessionState {
   sessions: SessionLog[];
   vehicles: Vehicle[];
+  // Tracks whether the initial Supabase fetch has completed. Prevents redundant
+  // network calls when multiple screens mount and call load() concurrently.
   loaded: boolean;
   load: () => Promise<void>;
   addSession: (session: SessionLog) => Promise<void>;
@@ -15,6 +17,8 @@ interface SessionState {
   deleteVehicle: (id: string) => Promise<void>;
 }
 
+// Translates the app's camelCase SessionLog shape into the snake_case column
+// names expected by the Supabase 'sessions' table.
 function toRow(s: SessionLog) {
   return {
     id: s.id,
@@ -31,6 +35,9 @@ function toRow(s: SessionLog) {
   };
 }
 
+// Translates a raw Supabase row back into the app's SessionLog type.
+// vehicleId defaults to '' rather than null so downstream code can safely
+// compare it with string vehicle IDs without null checks.
 function fromRow(row: any): SessionLog {
   return {
     id: row.id,
@@ -53,7 +60,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   loaded: false,
 
   load: async () => {
+    // Guard against duplicate fetches — multiple screens mount and call load().
     if (get().loaded) return;
+    // Fetch sessions and vehicles in parallel to minimize load time.
     const [{ data: sessData }, { data: vehData }] = await Promise.all([
       supabase.from('sessions').select('*').order('start_time', { ascending: false }),
       supabase.from('vehicles').select('*').order('name'),
@@ -65,6 +74,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     });
   },
 
+  // Optimistically prepends the new session returned by Supabase (which
+  // includes server-assigned fields) rather than the locally constructed one.
   addSession: async (session) => {
     const { data, error } = await supabase
       .from('sessions').insert(toRow(session)).select().single();
@@ -74,6 +85,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   updateSession: async (id, updates) => {
     const current = get().sessions.find((s) => s.id === id);
     if (!current) return;
+    // Merge updates onto the full current record before sending to Supabase,
+    // since the API requires all columns to be present on update.
     const { data, error } = await supabase
       .from('sessions').update(toRow({ ...current, ...updates })).eq('id', id).select().single();
     if (!error && data) {
