@@ -4,24 +4,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export type DateFilter = 'all' | 'today' | 'week' | 'month' | 'custom';
 
 export interface StatVisibility {
-  grossEarnings: boolean;
-  profit: boolean;
+  earnings: boolean;
   totalDeliveries: boolean;
-  avgHourlyGross: boolean;
-  avgHourlyProfit: boolean;
+  avgHourly: boolean;
   totalMiles: boolean;
   mileageDeduction: boolean;
   totalOffers: boolean;
-  avgNetEarningsPerMile: boolean;
-  avgEarningsPerDelivery: boolean;
+  avgPerMile: boolean;
+  avgPerDelivery: boolean;
   totalSessions: boolean;
 }
 
 // All stats visible by default so new users see the full picture immediately.
 const DEFAULT_VISIBILITY: StatVisibility = {
-  grossEarnings: true, profit: true, totalDeliveries: true,
-  avgHourlyGross: true, avgHourlyProfit: true, totalMiles: true, mileageDeduction: true,
-  totalOffers: true, avgNetEarningsPerMile: true, avgEarningsPerDelivery: true, totalSessions: true,
+  earnings: true, totalDeliveries: true,
+  avgHourly: true, totalMiles: true, mileageDeduction: true,
+  totalOffers: true, avgPerMile: true, avgPerDelivery: true, totalSessions: true,
 };
 
 // Single AsyncStorage key for the entire settings blob. Keeping it as one

@@ -88,15 +88,13 @@ export default function StatsScreen() {
   });
 
   const totalEarnings = filtered.reduce((n, s) => n + s.basePay + s.tips + s.extraPay, 0);
-  const profit = totalEarnings;
   const totalMiles = filtered.reduce((n, s) => n + s.miles, 0);
   const totalDeliveries = filtered.reduce((n, s) => n + s.deliveries, 0);
   const totalOffers = filtered.reduce((n, s) => n + s.offers, 0);
   const totalHours = filtered.reduce((n, s) => n + (s.endTime - s.startTime) / 3_600_000, 0);
-  const avgHourlyGross = totalHours > 0 ? totalEarnings / totalHours : 0;
-  const avgHourlyProfit = totalHours > 0 ? profit / totalHours : 0;
+  const avgHourly = totalHours > 0 ? totalEarnings / totalHours : 0;
   const mileageDeduction = totalMiles * 0.725;
-  const avgNetPerMile = totalMiles > 0 ? profit / totalMiles : 0;
+  const avgPerMile = totalMiles > 0 ? totalEarnings / totalMiles : 0;
   const avgPerDelivery = totalDeliveries > 0 ? totalEarnings / totalDeliveries : 0;
 
   // Heatmap: bucket each session into a day-of-week + time-of-day slot, then
@@ -157,16 +155,14 @@ export default function StatsScreen() {
 
       {/* Stat cards */}
       <View style={s.grid}>
-        {statVisibility.grossEarnings && <StatCard tooltipKey="grossEarnings" label="Gross Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
-        {statVisibility.profit && <StatCard tooltipKey="profit" label="Profit" value={`$${profit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
+        {statVisibility.earnings && <StatCard tooltipKey="earnings" label="Earnings" value={`$${totalEarnings.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
         {statVisibility.totalDeliveries && <StatCard tooltipKey="totalDeliveries" label="Total Deliveries" value={totalDeliveries.toString()} onTooltip={setTooltip} />}
-        {statVisibility.avgHourlyGross && <StatCard tooltipKey="avgHourlyGross" label="Avg Hourly Gross" value={`$${avgHourlyGross.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
-        {statVisibility.avgHourlyProfit && <StatCard tooltipKey="avgHourlyProfit" label="Avg Hourly Profit" value={`$${avgHourlyProfit.toFixed(2)}`} color="#eab308" onTooltip={setTooltip} />}
+        {statVisibility.avgHourly && <StatCard tooltipKey="avgHourly" label="Avg Hourly" value={`$${avgHourly.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
         {statVisibility.totalMiles && <StatCard tooltipKey="totalMiles" label="Total Miles" value={totalMiles.toFixed(2)} onTooltip={setTooltip} />}
         {statVisibility.mileageDeduction && <StatCard tooltipKey="mileageDeduction" label="Mileage Deduction" value={`$${mileageDeduction.toFixed(2)}`} onTooltip={setTooltip} />}
         {statVisibility.totalOffers && <StatCard tooltipKey="totalOffers" label="Total Offers" value={totalOffers.toString()} onTooltip={setTooltip} />}
-        {statVisibility.avgNetEarningsPerMile && <StatCard tooltipKey="avgNetEarningsPerMile" label="Avg Net / Mile" value={`$${avgNetPerMile.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
-        {statVisibility.avgEarningsPerDelivery && <StatCard tooltipKey="avgEarningsPerDelivery" label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.avgPerMile && <StatCard tooltipKey="avgPerMile" label="Avg / Mile" value={`$${avgPerMile.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
+        {statVisibility.avgPerDelivery && <StatCard tooltipKey="avgPerDelivery" label="Avg / Delivery" value={`$${avgPerDelivery.toFixed(2)}`} color={colors.primary} onTooltip={setTooltip} />}
         {statVisibility.totalSessions && <StatCard tooltipKey="totalSessions" label="Total Sessions" value={filtered.length.toString()} onTooltip={setTooltip} />}
       </View>
 
@@ -258,16 +254,14 @@ export default function StatsScreen() {
               </TouchableOpacity>
             </View>
             <ScrollView>
-              <ToggleRow label="Gross Earnings" value={statVisibility.grossEarnings} onToggle={() => toggleStatVisibility('grossEarnings')} />
-              <ToggleRow label="Profit" value={statVisibility.profit} onToggle={() => toggleStatVisibility('profit')} />
+              <ToggleRow label="Earnings" value={statVisibility.earnings} onToggle={() => toggleStatVisibility('earnings')} />
               <ToggleRow label="Total Deliveries" value={statVisibility.totalDeliveries} onToggle={() => toggleStatVisibility('totalDeliveries')} />
-              <ToggleRow label="Avg Hourly Gross" value={statVisibility.avgHourlyGross} onToggle={() => toggleStatVisibility('avgHourlyGross')} />
-              <ToggleRow label="Avg Hourly Profit" value={statVisibility.avgHourlyProfit} onToggle={() => toggleStatVisibility('avgHourlyProfit')} />
+              <ToggleRow label="Avg Hourly" value={statVisibility.avgHourly} onToggle={() => toggleStatVisibility('avgHourly')} />
               <ToggleRow label="Total Miles" value={statVisibility.totalMiles} onToggle={() => toggleStatVisibility('totalMiles')} />
               <ToggleRow label="Mileage Deduction" value={statVisibility.mileageDeduction} onToggle={() => toggleStatVisibility('mileageDeduction')} />
               <ToggleRow label="Total Offers" value={statVisibility.totalOffers} onToggle={() => toggleStatVisibility('totalOffers')} />
-              <ToggleRow label="Avg Net / Mile" value={statVisibility.avgNetEarningsPerMile} onToggle={() => toggleStatVisibility('avgNetEarningsPerMile')} />
-              <ToggleRow label="Avg / Delivery" value={statVisibility.avgEarningsPerDelivery} onToggle={() => toggleStatVisibility('avgEarningsPerDelivery')} />
+              <ToggleRow label="Avg / Mile" value={statVisibility.avgPerMile} onToggle={() => toggleStatVisibility('avgPerMile')} />
+              <ToggleRow label="Avg / Delivery" value={statVisibility.avgPerDelivery} onToggle={() => toggleStatVisibility('avgPerDelivery')} />
               <ToggleRow label="Total Sessions" value={statVisibility.totalSessions} onToggle={() => toggleStatVisibility('totalSessions')} />
             </ScrollView>
             <TouchableOpacity style={s.doneBtn} onPress={() => setShowSettings(false)}>
