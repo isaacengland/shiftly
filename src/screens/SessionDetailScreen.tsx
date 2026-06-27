@@ -78,10 +78,8 @@ export default function SessionDetailScreen() {
   }
 
   const totalEarnings = session.basePay + session.tips + session.extraPay;
-  const netEarnings = totalEarnings;
   const hours = (session.endTime - session.startTime) / 3_600_000;
-  const hourlyRate = hours > 0 ? netEarnings / hours : 0;
-  const durationH = Math.floor(hours);
+  const hourlyRate = hours > 0 ? totalEarnings / hours : 0;  const durationH = Math.floor(hours);
   const durationM = Math.floor((hours - durationH) * 60);
 
   const upd = (key: keyof typeof form) => (v: string) =>
@@ -203,7 +201,7 @@ export default function SessionDetailScreen() {
         <DetailRow label="Tips" value={`$${session.tips.toFixed(2)}`} editing={editing} inputValue={form.tips} onChangeText={upd('tips')} />
         <DetailRow label="Extra Pay" value={`$${session.extraPay.toFixed(2)}`} editing={editing} inputValue={form.extraPay} onChangeText={upd('extraPay')} />
         <View style={[s.detailRow, s.divider]}>
-          <Text style={[s.detailLabel, { color: colors.foreground }]}>Total Earnings</Text>
+          <Text style={[s.detailLabel, { color: colors.foreground }]}>Total</Text>
           <Text style={[s.detailValue, { color: colors.primary, fontSize: typography.size.lg }]}>
             ${totalEarnings.toFixed(2)}
           </Text>
@@ -223,9 +221,9 @@ export default function SessionDetailScreen() {
         )}
       </View>
 
-      {/* Vehicle & Expenses */}
+      {/* Vehicle */}
       <View style={s.card}>
-        <Text style={s.cardTitle}>Vehicle & Expenses</Text>
+        <Text style={s.cardTitle}>Vehicle</Text>
         <View style={s.detailRow}>
           <Text style={s.detailLabel}>Vehicle</Text>
           {editing ? (
@@ -245,21 +243,11 @@ export default function SessionDetailScreen() {
         </View>
       </View>
 
-      {/* Net Summary */}
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Net Summary</Text>
-        <View style={s.detailRow}>
-          <Text style={s.detailLabel}>Net Earnings</Text>
-          <Text style={[s.detailValue, { color: colors.primary, fontSize: typography.size.lg }]}>
-            ${netEarnings.toFixed(2)}
-          </Text>
-        </View>
-        <View style={s.detailRow}>
-          <Text style={s.detailLabel}>Net Hourly Rate</Text>
-          <Text style={[s.detailValue, { color: colors.primary, fontSize: typography.size.lg }]}>
-            ${hourlyRate.toFixed(2)}/hr
-          </Text>
-        </View>
+      <View style={s.detailRow}>
+        <Text style={[s.detailLabel, { color: colors.foreground }]}>Hourly Rate</Text>
+        <Text style={[s.detailValue, { color: colors.primary, fontSize: typography.size.lg }]}>
+          ${hourlyRate.toFixed(2)}/hr
+        </Text>
       </View>
 
       {!editing && (
